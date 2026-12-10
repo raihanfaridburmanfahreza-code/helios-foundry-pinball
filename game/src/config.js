@@ -1,5 +1,5 @@
-// Core 480Hz simulation constants, BANK vs SURGE risk-reward parameters, 3D camera presets,
-// and dynamic 3D lighting palettes (Classic Molten Gold, Overdrive Lava, Multiball Cyan/Magenta).
+// Core 480Hz simulation constants, BANK vs SURGE risk-reward & MAG-POST drain shield,
+// full-bleed widebody 3D camera presets, and high-contrast HDR 3-mode lighting palettes.
 
 export const LOGICAL_WIDTH = 1024;
 export const LOGICAL_HEIGHT = 640;
@@ -9,6 +9,9 @@ export const TABLE_HEIGHT = 900;
 export const PLAYFIELD_RIGHT = 484;
 export const PLAYFIELD_CENTER_X = 245;
 export const WORLD_SCALE = 0.025;
+export const WORLD_SCALE_X = 0.0302;
+export const WORLD_SCALE_Y = 0.0265;
+export const WORLD_SCALE_Z = 0.0242;
 
 export const FRAME_STEP = 1 / 60;
 export const PHYSICS_SUBSTEPS = 8; // 8 * 60Hz = 480Hz swept-CCD stepping
@@ -25,6 +28,8 @@ export const PLUNGER_CHARGE_RATE = 1.22;
 export const BALLS_PER_GAME = 3;
 export const BALL_SAVE_DURATION = 13.0;
 export const MULTIBALL_SAVE_DURATION = 16.0;
+export const POST_DURATION = 11.0;
+export const POST_COOLDOWN = 6.0;
 export const COMBO_WINDOW = 5.6;
 export const MULTIPLIER_STEPS = [1, 2, 3, 4, 6, 8];
 
@@ -36,14 +41,15 @@ export const HEAT_OVERDRIVE_THRESHOLD = 0.70;
 export const HEAT_MAX = 1.0;
 export const HEAT_COOL_RATE = 0.018;
 
-export const BEST_SCORE_KEY = 'helios_foundry_3d_best_v2';
-export const HOF_STORAGE_KEY = 'helios_foundry_3d_hof_v2';
+export const BEST_SCORE_KEY = 'helios_foundry_3d_best_v3';
+export const HOF_STORAGE_KEY = 'helios_foundry_3d_hof_v3';
 
 export const SCORES = {
   bumper: 4000,
   slingshot: 1500,
   rollover: 2500,
-  rolloverSweep: 16000,
+  rolloverSweep: 18000,
+  heliosComplete: 50000,
   dropTarget: 4500,
   dropBankClear: 25000,
   standupTarget: 3500,
@@ -57,33 +63,33 @@ export const SCORES = {
   superJackpotBase: 280000,
   skillShot: 35000,
   kickbackSave: 6000,
+  postSave: 3500,
 };
 
-// Tuned 3D camera presets framing full backbox + unobstructed playfield between 182px HUD wings
 export const CAMERA_PRESETS = [
   {
     id: 'arcade',
     label: 'CAM 3D',
     subtitle: 'FULL ARCADE',
-    fov: 40,
-    pos: [0.0, 23.4, 27.6],
-    lookAt: [0.0, 2.35, -1.6],
+    fov: 49,
+    pos: [0.0, 14.8, 21.8],
+    lookAt: [0.0, 0.85, -1.25],
   },
   {
     id: 'three_quarter',
     label: 'CAM 3/4',
     subtitle: 'DRAMATIC ANGLE',
-    fov: 38,
-    pos: [8.8, 17.6, 23.4],
-    lookAt: [0.45, 2.0, -1.5],
+    fov: 48,
+    pos: [-5.6, 13.8, 21.4],
+    lookAt: [-0.25, 0.88, -1.35],
   },
   {
     id: 'hero',
     label: 'CAM HERO',
     subtitle: 'LOW MULTIBALL',
-    fov: 44,
-    pos: [-2.7, 10.8, 21.6],
-    lookAt: [0.0, 1.9, -3.5],
+    fov: 51,
+    pos: [1.7, 11.2, 20.5],
+    lookAt: [0.0, 1.38, -2.35],
   },
 ];
 
@@ -91,70 +97,76 @@ export const LIGHTING_MODES = {
   classic: {
     id: 'classic',
     label: 'CLASSIC FORGE',
-    bgHex: 0x050914,
-    fogHex: 0x060b18,
-    hemiSky: 0xd8e4ff,
-    hemiGround: 0x081a24,
-    hemiInt: 0.34,
-    keyColor: 0xffe0a0,
-    keyInt: 1.75,
-    rimColor: 0x1ce8c0,
-    rimInt: 1.35,
-    accentColor: 0xffb838,
-    accentInt: 1.25,
-    bumperColors: [0xff2c42, 0xffaa16, 0x00e5ff],
-    rampLeft: 0x1eeeff,
-    rampRight: 0xffbc38,
-    railGlow: 0x26e8b8,
-    dmdPrimary: '#ffae38',
-    dmdBright: '#ffe994',
-    hudAccent: '#ffbd45',
-    hudSecondary: '#2be8c8',
+    shortBadge: 'CLASSIC',
+    bgHex: 0x040712,
+    fogHex: 0x050916,
+    hemiSky: 0x8aa8dc,
+    hemiGround: 0x0d0905,
+    hemiInt: 0.16,
+    keyColor: 0xffdfa0,
+    keyInt: 1.45,
+    rimColor: 0x00e8d4,
+    rimInt: 1.55,
+    accentColor: 0xffa824,
+    accentInt: 1.45,
+    sconceColor: 0xff8c1c,
+    bumperColors: [0xff2438, 0xff9e0c, 0x00e6ff],
+    rampLeft: 0x00f0ff,
+    rampRight: 0xffb824,
+    railGlow: 0x00f0d8,
+    dmdPrimary: '#ffb43a',
+    dmdBright: '#fff0a4',
+    hudAccent: '#ffbf44',
+    hudSecondary: '#2af0d4',
   },
   overdrive: {
     id: 'overdrive',
-    label: 'OVERDRIVE HEAT',
-    bgHex: 0x120605,
-    fogHex: 0x160806,
-    hemiSky: 0xffb066,
-    hemiGround: 0x2a0a04,
-    hemiInt: 0.38,
-    keyColor: 0xff8a36,
-    keyInt: 2.05,
-    rimColor: 0xff3614,
-    rimInt: 1.85,
-    accentColor: 0xffc438,
-    accentInt: 1.55,
-    bumperColors: [0xff2e14, 0xff8c14, 0xffde38],
-    rampLeft: 0xff6a1e,
-    rampRight: 0xffcf3c,
-    railGlow: 0xff5a18,
-    dmdPrimary: '#ff6e24',
-    dmdBright: '#ffe074',
-    hudAccent: '#ff7026',
-    hudSecondary: '#ffd24c',
+    label: 'OVERDRIVE 4X',
+    shortBadge: 'OVERDRIVE',
+    bgHex: 0x160302,
+    fogHex: 0x1e0503,
+    hemiSky: 0xff641e,
+    hemiGround: 0x260401,
+    hemiInt: 0.24,
+    keyColor: 0xff5a18,
+    keyInt: 2.15,
+    rimColor: 0xff1e00,
+    rimInt: 2.55,
+    accentColor: 0xff620e,
+    accentInt: 2.25,
+    sconceColor: 0xff3404,
+    bumperColors: [0xff1c06, 0xff6a04, 0xffcc1c],
+    rampLeft: 0xff3808,
+    rampRight: 0xffae12,
+    railGlow: 0xff3c0a,
+    dmdPrimary: '#ff6c1c',
+    dmdBright: '#ffe67a',
+    hudAccent: '#ff6e24',
+    hudSecondary: '#ffd44c',
   },
   multiball: {
     id: 'multiball',
     label: '3-BALL MULTIBALL',
-    bgHex: 0x060516,
-    fogHex: 0x09061d,
-    hemiSky: 0x70f4ff,
-    hemiGround: 0x2c0834,
-    hemiInt: 0.42,
-    keyColor: 0x7cf4ff,
-    keyInt: 1.95,
-    rimColor: 0xff24cc,
-    rimInt: 2.05,
+    shortBadge: 'MULTIBALL',
+    bgHex: 0x080218,
+    fogHex: 0x0d0322,
+    hemiSky: 0x48e8ff,
+    hemiGround: 0x2c0436,
+    hemiInt: 0.22,
+    keyColor: 0x6ef0ff,
+    keyInt: 1.75,
+    rimColor: 0xff12d4,
+    rimInt: 2.65,
     accentColor: 0x00f0ff,
-    accentInt: 1.65,
-    bumperColors: [0xff24c4, 0x00f0ff, 0xffe048],
-    rampLeft: 0x00f0ff,
-    rampRight: 0xff32cc,
-    railGlow: 0x00f0ff,
-    dmdPrimary: '#2cf2ff',
-    dmdBright: '#ff78ee',
-    hudAccent: '#2cf2ff',
-    hudSecondary: '#ff4ad8',
+    accentInt: 2.10,
+    sconceColor: 0xff1ed6,
+    bumperColors: [0xff14cc, 0x00f4ff, 0xffd824],
+    rampLeft: 0x00f4ff,
+    rampRight: 0xff1cd8,
+    railGlow: 0xff22dc,
+    dmdPrimary: '#2cf6ff',
+    dmdBright: '#ff88f2',
+    hudAccent: '#2cf6ff',
+    hudSecondary: '#ff42dc',
   },
 };

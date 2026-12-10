@@ -19,7 +19,9 @@ import {
   ACTION_CONFIRM,
   ACTION_MUTE,
   ACTION_PAUSE,
+  ACTION_POST,
   ACTION_RESTART,
+  ACTION_RULES,
   createInput,
 } from './input.js';
 import { stageShot } from './shots.js';
@@ -94,7 +96,10 @@ function runScreenshotMode(name) {
   let painted = 0;
   function paint() {
     scene3d.render(world.state, FRAME_STEP, true);
-    hudRenderer.draw(world.state, staged.screen, { audioMuted: false });
+    hudRenderer.draw(world.state, staged.screen, {
+      audioMuted: false,
+      projectPoint: scene3d.projectPlayfieldPoint,
+    });
     painted += 1;
     if (painted < 2) requestAnimationFrame(paint);
     else window.__shotReady = true;
@@ -123,13 +128,23 @@ function runInteractiveGame() {
     announce(`Helios Foundry 3D started. Ball 1 of ${world.state.ballsTotal}.`);
   }
 
+  let showRules = false;
   function handleActionId(id) {
     audio.unlock();
-    if (id === 'start_game' || id === 'restart') startNewGame();
-    else if (id === 'resume_game') screen = 'play';
-    else if (id === 'toggle_pause') screen = screen === 'play' ? 'paused' : screen === 'paused' ? 'play' : screen;
+    if (id === 'start_game' || id === 'restart') {
+      showRules = false;
+      startNewGame();
+    } else if (id === 'resume_game') {
+      showRules = false;
+      screen = 'play';
+    } else if (id === 'toggle_pause') screen = screen === 'play' ? 'paused' : screen === 'paused' ? 'play' : screen;
     else if (id === 'toggle_mute') audio.toggleMute();
-    else if (id === 'cycle_camera') {
+    else if (id === 'toggle_rules') showRules = !showRules;
+    else if (id === 'toggle_post' && screen === 'play') {
+      if (world.triggerCenterPost()) announce('Center Heat Shield Post activated.');
+    } else if (id === 'quick_launch' && screen === 'play') {
+      world.triggerQuickLaunch();
+    } else if (id === 'cycle_camera') {
       const cam = world.cycleCamera();
       announce(`Camera switched to ${cam.label}.`);
     } else if (id === 'bank_pot' && screen === 'play') {
@@ -142,14 +157,21 @@ function runInteractiveGame() {
     const actions = input.takeActions();
     if (actions & ACTION_MUTE) audio.toggleMute();
     if (actions & ACTION_CAMERA) world.cycleCamera();
+    if (actions & ACTION_RULES) showRules = !showRules;
+    if (actions & ACTION_POST && screen === 'play') world.triggerCenterPost();
     if (actions & ACTION_BANK && screen === 'play') world.triggerManualBank();
-    if (actions & ACTION_RESTART && screen !== 'title') startNewGame();
+    if (actions & ACTION_RESTART && screen !== 'title') {
+      showRules = false;
+      startNewGame();
+    }
     if (actions & ACTION_CONFIRM) {
-      if (screen === 'title' || screen === 'gameover') startNewGame();
+      if (showRules) showRules = false;
+      else if (screen === 'title' || screen === 'gameover') startNewGame();
       else if (screen === 'paused') screen = 'play';
     }
     if (actions & ACTION_PAUSE) {
-      if (screen === 'play') screen = 'paused';
+      if (showRules) showRules = false;
+      else if (screen === 'play') screen = 'paused';
       else if (screen === 'paused') screen = 'play';
     }
 
@@ -203,6 +225,8 @@ function runInteractiveGame() {
     const buttons = hudRenderer.draw(world.state, screen, {
       hover: input.getHover(),
       audioMuted: audio.isMuted(),
+      showRules,
+      projectPoint: scene3d.projectPlayfieldPoint,
     });
     input.setInteractiveButtons(buttons);
   }
@@ -221,6 +245,7 @@ function runInteractiveGame() {
       heat: world.state.rules.heat,
       ballNumber: world.state.ballNumber,
       activeBalls: world.state.balls.filter((b) => b.active).length,
+      centerPostActive: world.state.centerPost.active,
       tiltWarnings: world.state.rules.tiltWarnings,
     }),
   };

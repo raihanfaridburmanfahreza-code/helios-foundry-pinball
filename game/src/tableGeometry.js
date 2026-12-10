@@ -1,6 +1,6 @@
 // Widebody 3D pinball playfield geometry: curved arch, shooter lane, hinged one-way gate,
-// upper S-U-N rollovers, 3 pop bumpers, twin slingshots, 3-bank drop & standup targets,
-// left orbit spinner, Reactor Bank/Lock Vault, 2 raised 3D sky-ramp splines, flippers, drain.
+// H-E-L-I-O-S rollover bank, 3 turbine pop bumpers, twin slingshots, 3-bank drop & standup
+// targets, left orbit spinner, Reactor Lock Vault, 2 raised 3D sky-ramps, flippers, MAG-POST.
 
 import { PLAYFIELD_CENTER_X, PLAYFIELD_RIGHT, TABLE_HEIGHT, TABLE_WIDTH } from './config.js';
 
@@ -140,10 +140,14 @@ export function buildTableGeometry() {
     { id: 2, ax: 431, ay: 500, bx: 425, by: 528 },
   ];
 
+  // Upper flipper-shiftable H-E-L rollovers + lower/inlane I-O-S rollovers -> complete H-E-L-I-O-S!
   const rollovers = [
-    { id: 0, x: 195, y: 126, r: 16, letter: 'S' },
-    { id: 1, x: 245, y: 126, r: 16, letter: 'U' },
-    { id: 2, x: 295, y: 126, r: 16, letter: 'N' },
+    { id: 0, x: 195, y: 126, r: 16, letter: 'H', upper: true },
+    { id: 1, x: 245, y: 126, r: 16, letter: 'E', upper: true },
+    { id: 2, x: 295, y: 126, r: 16, letter: 'L', upper: true },
+    { id: 3, x: 64, y: 676, r: 15, letter: 'I', upper: false },
+    { id: 4, x: 426, y: 676, r: 15, letter: 'O', upper: false },
+    { id: 5, x: 33, y: 292, r: 16, letter: 'S', upper: false },
   ];
 
   const spinner = { x: 33, y: 344, width: 40, radius: 20 };
@@ -153,13 +157,13 @@ export function buildTableGeometry() {
   ];
   const lockVault = { x: 114, y: 202, r: 20, ejectVx: 220, ejectVy: 530 };
 
-  // Dramatic 3D Elevated Sky-Ramps (z rises up to 62 units -> soaring visibly above the deck!)
+  // Signature 3D Elevated Sky-Ramps (soaring z up to 68 units with wireform tracks & 3D portal arches)
   const leftRampSpline = sampleCatmullSpline([
     { x: 106, y: 368, z: 0 },
-    { x: 96, y: 256, z: 34 },
-    { x: 64, y: 136, z: 62 },
-    { x: 30, y: 174, z: 64 },
-    { x: 24, y: 348, z: 54 },
+    { x: 96, y: 256, z: 36 },
+    { x: 64, y: 136, z: 66 },
+    { x: 30, y: 174, z: 68 },
+    { x: 24, y: 348, z: 56 },
     { x: 34, y: 528, z: 32 },
     { x: 60, y: 634, z: 10 },
     { x: 64, y: 672, z: 0 },
@@ -167,10 +171,10 @@ export function buildTableGeometry() {
 
   const rightRampSpline = sampleCatmullSpline([
     { x: 382, y: 356, z: 0 },
-    { x: 400, y: 248, z: 34 },
-    { x: 434, y: 136, z: 62 },
-    { x: 462, y: 202, z: 64 },
-    { x: 458, y: 392, z: 50 },
+    { x: 400, y: 248, z: 36 },
+    { x: 434, y: 136, z: 66 },
+    { x: 462, y: 202, z: 68 },
+    { x: 458, y: 392, z: 52 },
     { x: 444, y: 548, z: 28 },
     { x: 428, y: 636, z: 10 },
     { x: 426, y: 672, z: 0 },
@@ -192,8 +196,8 @@ export function buildTableGeometry() {
     },
     {
       id: 'right',
-      name: 'SOLAR SKY-BRIDGE',
-      shortLabel: 'BRIDGE',
+      name: 'SKY-BRIDGE RAMP',
+      shortLabel: 'SKY-BRIDGE',
       entryX: 382,
       entryY: 356,
       entryRadius: 26,
@@ -234,6 +238,7 @@ export function buildTableGeometry() {
     },
   ];
 
+  const centerPost = { x: PLAYFIELD_CENTER_X, y: 822, r: 12.5 };
   const kickback = { x: 28, y: 716, radius: 17, launchVy: -1100 };
   const plunger = { laneX: 509, restY: 816, maxPull: 58, ballSpawnX: 509, ballSpawnY: 798, laneMinX: 492 };
 
@@ -255,6 +260,7 @@ export function buildTableGeometry() {
     lockVault,
     ramps,
     flippers,
+    centerPost,
     kickback,
     plunger,
     drainY: 882,

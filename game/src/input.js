@@ -1,5 +1,5 @@
 // Unified keyboard and mouse controller: flippers, spring plunger, table nudge,
-// BANK forge pot (B), cycle 3D camera (C), audio mute (M), pause (P/Esc), and HUD buttons.
+// BANK forge pot (B), MAG-POST drain shield (E), cycle 3D camera (C), rules (H), audio (M), pause (P).
 
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from './config.js';
 
@@ -10,6 +10,8 @@ export const ACTION_MUTE = 4;
 export const ACTION_CAMERA = 8;
 export const ACTION_BANK = 16;
 export const ACTION_RESTART = 32;
+export const ACTION_POST = 64;
+export const ACTION_RULES = 128;
 
 export function createInput(canvas) {
   const keys = new Set();
@@ -53,6 +55,8 @@ export function createInput(canvas) {
     if (c === 'KeyM') pendingActions |= ACTION_MUTE;
     if (c === 'KeyC') pendingActions |= ACTION_CAMERA;
     if (c === 'KeyB') pendingActions |= ACTION_BANK;
+    if (c === 'KeyE') pendingActions |= ACTION_POST;
+    if (c === 'KeyH') pendingActions |= ACTION_RULES;
     if (c === 'KeyR') pendingActions |= ACTION_RESTART;
 
     if (c === 'ArrowUp' || c === 'KeyW' || c === 'ShiftLeft' || c === 'ShiftRight') {
@@ -79,7 +83,7 @@ export function createInput(canvas) {
       pointerRight = true;
       return;
     }
-    if (pt.x >= 680 && pt.x <= 800 && pt.y >= 320) pointerPlunger = true;
+    if (pt.x >= 760 && pt.x <= 890 && pt.y >= 360) pointerPlunger = true;
     else if (pt.x < LOGICAL_WIDTH * 0.5) pointerLeft = true;
     else pointerRight = true;
   }

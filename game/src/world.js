@@ -10,6 +10,8 @@ import {
   NUDGE_COOLDOWN,
   PHYSICS_SUBSTEPS,
   PLUNGER_CHARGE_RATE,
+  POST_COOLDOWN,
+  POST_DURATION,
   SCORES,
   SUBSTEP_DT,
 } from './config.js';
@@ -88,6 +90,7 @@ export function createWorld(rng, audio) {
     rolloverCooldowns: geometry.rollovers.map(() => 0),
     rampFlashes: geometry.ramps.map(() => 0),
     spinner: { angle: 0, omega: 0 },
+    centerPost: { active: true, timer: POST_DURATION, cooldown: 0, raised: 1, flash: 0 },
     kickbackLit: true,
     kickbackFlash: 0,
     ballSaveTimer: 0,
@@ -98,6 +101,7 @@ export function createWorld(rng, audio) {
       rings: [],
       sparks: [],
       callout: { title: '', subtitle: '', color: '#ffe066', timer: 0 },
+      diegeticCue: { label: 'AIM: SPIRAL RAMP', color: '#2af0d4', px: 106, py: 356, pz: 40 },
     },
     rules: createRulesState(),
     bestScore: 0,
@@ -146,10 +150,42 @@ export function createWorld(rng, audio) {
     const p = geometry.plunger;
     state.balls.push(createBall(p.ballSpawnX, p.ballSpawnY, 0, 0, true));
     state.ballSaveTimer = BALL_SAVE_DURATION;
+    state.centerPost = { active: true, timer: POST_DURATION, cooldown: 0, raised: 1, flash: 0.6 };
     state.rules.skillShotTimer = 6.0;
     state.tilted = false;
     state.rules.tiltWarnings = 0;
     state.rules.tiltLevel = 0;
+  }
+
+  function triggerCenterPost() {
+    if (state.tilted) return false;
+    const cp = state.centerPost;
+    if (cp.active) {
+      cp.timer = Math.max(cp.timer, POST_DURATION * 0.6);
+      cp.flash = 1;
+      return true;
+    }
+    if (cp.cooldown > 0) return false;
+    cp.active = true;
+    cp.timer = POST_DURATION;
+    cp.flash = 1;
+    addRing(geometry.centerPost.x, geometry.centerPost.y, 12, 0x00f0ff, 76, 0.40);
+    addSparks(geometry.centerPost.x, geometry.centerPost.y, 14, 0x2af0d4, 12);
+    showDmdBanner(state.rules, 'HEAT SHIELD ON!', 'CENTER POST RAISED', 1.7, 'cyan');
+    audio.playRollover(true);
+    return true;
+  }
+
+  function triggerQuickLaunch() {
+    for (const b of state.balls) {
+      if (b.active && b.inShooter) {
+        state.plunger.releasePower = 0.88;
+        state.plunger.justReleased = 1;
+        state.plunger.pull = 0;
+        return true;
+      }
+    }
+    return false;
   }
 
   function spawnMultiballExtraBalls() {
@@ -202,6 +238,7 @@ export function createWorld(rng, audio) {
     state.rolloverCooldowns.fill(0);
     state.rampFlashes.fill(0);
     state.spinner = { angle: 0, omega: 0 };
+    state.centerPost = { active: true, timer: POST_DURATION, cooldown: 0, raised: 1, flash: 0 };
     state.kickbackLit = true;
     state.kickbackFlash = 0;
     state.tilted = false;
@@ -254,6 +291,21 @@ export function createWorld(rng, audio) {
     for (let i = 0; i < state.rolloverCooldowns.length; i += 1) state.rolloverCooldowns[i] = Math.max(0, state.rolloverCooldowns[i] - dt);
     for (let i = 0; i < state.standupCooldowns.length; i += 1) state.standupCooldowns[i] = Math.max(0, state.standupCooldowns[i] - dt);
     state.kickbackFlash = Math.max(0, state.kickbackFlash - dt * 3.0);
+
+    // Center Pop-Up Heat Shield Post timer & smooth mechanical elevation
+    const cp = state.centerPost;
+    cp.flash = Math.max(0, cp.flash - dt * 3.2);
+    if (cp.active) {
+      cp.timer = Math.max(0, cp.timer - dt);
+      if (cp.timer === 0 || state.tilted) {
+        cp.active = false;
+        cp.cooldown = POST_COOLDOWN;
+      }
+    } else if (cp.cooldown > 0) {
+      cp.cooldown = Math.max(0, cp.cooldown - dt);
+    }
+    const targetRaise = cp.active && !state.tilted ? 1 : 0;
+    cp.raised += (targetRaise - cp.raised) * Math.min(1, dt * 14);
 
     if (!state.tilted) {
       if (controls.leftFlipper && !state.flippers[0].prevPressed) {
@@ -320,6 +372,9 @@ export function createWorld(rng, audio) {
         if (allDown) {
           state.rules.dropBankClears += 1;
           state.kickbackLit = true;
+          state.centerPost.active = true;
+          state.centerPost.timer = POST_DURATION;
+          state.centerPost.cooldown = 0;
           state.rules.lockLit = true;
           const pts = awardPoints(state.rules, SCORES.dropBankClear, true);
           advanceMultiplier(state.rules);
@@ -358,13 +413,33 @@ export function createWorld(rng, audio) {
           addCallout('SKILL SHOT!', `+${sPts.toLocaleString()}`, '#ffe066');
           addRing(rx, ry, 10, 0xffe066, 110, 0.45);
         }
-        const swept = state.rolloverLit.every(Boolean) && !wasLit;
-        if (swept) {
+        const upperDone = state.rolloverLit[0] && state.rolloverLit[1] && state.rolloverLit[2];
+        const allHelios = state.rolloverLit.every(Boolean);
+        if (allHelios && !wasLit) {
+          const hPts = awardPoints(state.rules, SCORES.heliosComplete, true);
+          advanceMultiplier(state.rules);
+          state.centerPost.active = true;
+          state.centerPost.timer = POST_DURATION;
+          state.centerPost.cooldown = 0;
+          showDmdBanner(state.rules, 'H-E-L-I-O-S LIT!', `SOLAR SURGE +${hPts.toLocaleString()}`, 2.4, 'gold');
+          addCallout('H-E-L-I-O-S COMPLETE!', `+${hPts.toLocaleString()} · POST ARMED`, '#ffe066');
+          state.rolloverLit.fill(false);
+        } else if (idx < 3 && upperDone && !wasLit) {
           awardPoints(state.rules, SCORES.rolloverSweep, true);
           advanceMultiplier(state.rules);
-          state.rolloverLit.fill(false);
+          state.rolloverLit[0] = false;
+          state.rolloverLit[1] = false;
+          state.rolloverLit[2] = false;
         }
-        audio.playRollover(swept);
+        audio.playRollover(allHelios || (idx < 3 && upperDone));
+        events |= EVENT_SCORE;
+      },
+      onCenterPostSave(px, py) {
+        state.centerPost.flash = 1;
+        awardPoints(state.rules, SCORES.postSave, true);
+        addRing(px, py, 10, 0x00f0ff, 68, 0.34);
+        addSparks(px, py, 12, 0x00f0ff, 12);
+        audio.playSlingshot();
         events |= EVENT_SCORE;
       },
       onSpinnerPulse(sx, sy) {
@@ -496,6 +571,19 @@ export function createWorld(rng, audio) {
     stepRulesTimers(state, dt);
     state.lightingMode = getActiveLightingMode(state.rules);
 
+    // Compute live diegetic in-world target badge (projected cleanly above playfield targets!)
+    const rules = state.rules;
+    const potPayK = Math.round((rules.unbankedPot * (rules.heat >= 0.7 ? 4 : rules.heat >= 0.4 ? 2.5 : 1.5)) / 1000);
+    if (rules.multiballActive) {
+      state.effects.diegeticCue = { label: `JACKPOT ${Math.round(rules.jackpotValue / 1000)}K LIT!`, color: '#38f6ff', px: 382, py: 318, pz: 52 };
+    } else if (rules.unbankedPot >= 45000) {
+      state.effects.diegeticCue = { label: `AIM: BANK ${potPayK}K SAFE!`, color: rules.overdriveActive ? '#ff822e' : '#ffe066', px: 132, py: 215, pz: 46 };
+    } else if (rules.lockLit) {
+      state.effects.diegeticCue = { label: `LOCK ${rules.lockedBalls + 1}/3 LIT!`, color: '#2af0d4', px: 130, py: 210, pz: 42 };
+    } else {
+      state.effects.diegeticCue = { label: 'SHOOT SPIRAL RAMP!', color: '#2af0d4', px: 112, py: 342, pz: 44 };
+    }
+
     // Advance 3D visual rings, sparks & callout timers
     for (let i = state.effects.rings.length - 1; i >= 0; i -= 1) {
       state.effects.rings[i].age += dt;
@@ -541,6 +629,8 @@ export function createWorld(rng, audio) {
     step,
     cycleCamera,
     triggerManualBank,
+    triggerCenterPost,
+    triggerQuickLaunch,
     addRing,
     addSparks,
     addCallout,

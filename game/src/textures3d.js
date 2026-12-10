@@ -1,6 +1,6 @@
-// Procedural 100% offline 3D textures: glossy midnight-navy illustrated Art-Deco playfield
-// with labeled backlit floor inserts (S-U-N, L1-L3, 2X-8X, SAVE, ramp chevrons), jewel bumper
-// caps, slingshot plastics, backlit 3D backglass mural, live 3D DMD LED, wood, and clean studio envMap.
+// Procedural 100% offline 3D textures: pitch-dark obsidian-indigo high-contrast playfield,
+// chrome-brass turbine bumper caps, Art-Deco cabinet chevron frieze, backlit 3D ramp signs,
+// Solar Reactor Core multiplier lens, radiant backglass, ultra-bright chunky LED DMD & envMap.
 
 import * as THREE from '../vendor/three.min.js';
 import { LIGHTING_MODES, MULTIPLIER_STEPS, PLAYFIELD_CENTER_X, TABLE_HEIGHT, TABLE_WIDTH } from './config.js';
@@ -34,28 +34,29 @@ function getGlyph(ch) {
   return rows;
 }
 
-function drawBakedInsert(ctx, x, y, r, color, label, textCol = '#090e18') {
+function drawBakedInsert(ctx, x, y, r, color, label, textCol = '#080c14') {
   ctx.save();
-  // Metallic brass bezel socket
   ctx.beginPath();
-  ctx.arc(x, y, r + 5, 0, Math.PI * 2);
-  ctx.fillStyle = '#0c111e';
+  ctx.arc(x, y, r + 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#070b14';
   ctx.fill();
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = '#e6b852';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#f2c65e';
   ctx.stroke();
 
-  // Backlit translucent jewel disc
-  const g = ctx.createRadialGradient(x - r * 0.2, y - r * 0.25, 2, x, y, r);
+  const g = ctx.createRadialGradient(x - r * 0.18, y - r * 0.22, 2, x, y, r);
   g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.45, color);
+  g.addColorStop(0.42, color);
   g.addColorStop(1, color);
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 18;
   ctx.fillStyle = g;
   ctx.fill();
+  ctx.shadowBlur = 0;
 
-  ctx.font = `900 ${Math.round(r * 0.92)}px ${UI_FONT}`;
+  ctx.font = `900 ${Math.round(r * 0.94)}px ${UI_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = textCol;
@@ -69,16 +70,16 @@ function drawBakedChevron(ctx, x, y, ang, sz, color) {
   ctx.rotate(ang + Math.PI * 0.5);
   ctx.beginPath();
   ctx.moveTo(0, -sz);
-  ctx.lineTo(sz * 0.82, sz * 0.58);
+  ctx.lineTo(sz * 0.84, sz * 0.58);
   ctx.lineTo(0, sz * 0.16);
-  ctx.lineTo(-sz * 0.82, sz * 0.58);
+  ctx.lineTo(-sz * 0.84, sz * 0.58);
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.shadowColor = color;
-  ctx.shadowBlur = 16;
+  ctx.shadowBlur = 20;
   ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3.2;
   ctx.strokeStyle = '#ffffff';
   ctx.stroke();
   ctx.restore();
@@ -94,154 +95,135 @@ export function createPlayfieldTexture() {
   const sx = w / TABLE_WIDTH;
   const sy = h / TABLE_HEIGHT;
 
-  // Deep obsidian midnight-navy lacquered playfield (zero muddy olive!)
+  // Deep pitch-obsidian lacquered playfield base (maximum HDR pop for neon inserts & metal!)
   const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, '#060c1c');
-  bg.addColorStop(0.42, '#0c1732');
-  bg.addColorStop(0.76, '#091229');
-  bg.addColorStop(1, '#040814');
+  bg.addColorStop(0, '#02040a');
+  bg.addColorStop(0.38, '#040814');
+  bg.addColorStop(0.75, '#03060f');
+  bg.addColorStop(1, '#010206');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle varnished wood plank lines under glossy navy lacquer
-  ctx.strokeStyle = 'rgba(255, 224, 150, 0.032)';
-  ctx.lineWidth = 2;
-  for (let x = 24; x < w; x += 48) {
+  // Subtle dark brushed-steel grain lines
+  ctx.strokeStyle = 'rgba(255, 210, 120, 0.028)';
+  ctx.lineWidth = 1.6;
+  for (let x = 20; x < w; x += 36) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, h);
     ctx.stroke();
   }
 
-  // Radiant gilded Art-Deco sunburst mural
+  // Radiant Art-Deco Solar Foundry sunburst & gilded astrolabe tracks
   const cx = PLAYFIELD_CENTER_X * sx;
   const cy = 505 * sy;
   ctx.save();
-  for (let i = 0; i < 28; i += 1) {
-    const a0 = (i / 28) * Math.PI * 2;
-    const a1 = ((i + 0.42) / 28) * Math.PI * 2;
+  for (let i = 0; i < 32; i += 1) {
+    const a0 = (i / 32) * Math.PI * 2;
+    const a1 = ((i + 0.36) / 32) * Math.PI * 2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(a0) * 560, cy + Math.sin(a0) * 560);
     ctx.lineTo(cx + Math.cos(a1) * 560, cy + Math.sin(a1) * 560);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(250, 192, 68, 0.13)' : 'rgba(28, 178, 224, 0.07)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 184, 52, 0.14)' : 'rgba(18, 224, 240, 0.075)';
     ctx.fill();
   }
 
-  // Concentric brass astrolabe & toothed clockwork gear rings
-  [105, 190, 285, 390].forEach((r, idx) => {
+  [124, 206, 300, 404].forEach((r, idx) => {
     ctx.beginPath();
     for (let s = 0; s <= 48; s += 1) {
       const a = (s / 48) * Math.PI * 2;
-      const tooth = idx === 1 && s % 2 === 0 ? 13 : 0;
+      const tooth = idx === 1 && s % 2 === 0 ? 14 : 0;
       const px = cx + Math.cos(a) * (r + tooth);
       const py = cy + Math.sin(a) * (r + tooth);
       if (s === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
-    ctx.lineWidth = idx === 1 ? 5 : 2.6;
-    ctx.strokeStyle = idx % 2 === 0 ? 'rgba(252, 200, 82, 0.65)' : 'rgba(42, 218, 232, 0.42)';
+    ctx.lineWidth = idx === 1 ? 5.5 : 3;
+    ctx.strokeStyle = idx % 2 === 0 ? 'rgba(255, 204, 78, 0.78)' : 'rgba(32, 236, 245, 0.52)';
     ctx.stroke();
   });
 
-  // 12-point golden solar compass emblem
+  // Recessed dark pit beneath the physical 3D Rotating Solar Reactor Core
+  const corePit = ctx.createRadialGradient(cx, cy, 14, cx, cy, 108);
+  corePit.addColorStop(0, '#ffae2b');
+  corePit.addColorStop(0.52, '#291506');
+  corePit.addColorStop(1, '#040814');
   ctx.beginPath();
-  for (let i = 0; i < 24; i += 1) {
-    const a = (i / 24) * Math.PI * 2;
-    const rad = i % 2 === 0 ? 150 : 80;
-    const px = cx + Math.cos(a) * rad;
-    const py = cy + Math.sin(a) * rad;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  ctx.fillStyle = 'rgba(250, 194, 68, 0.17)';
+  ctx.arc(cx, cy, 108, 0, Math.PI * 2);
+  ctx.fillStyle = corePit;
   ctx.fill();
-  ctx.lineWidth = 3.2;
-  ctx.strokeStyle = '#ffdf88';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#ffdf84';
   ctx.stroke();
 
-  const med = ctx.createRadialGradient(cx, cy, 8, cx, cy, 74);
-  med.addColorStop(0, '#fff4bc');
-  med.addColorStop(0.55, '#eb9f2e');
-  med.addColorStop(1, '#09142b');
-  ctx.beginPath();
-  ctx.arc(cx, cy, 72, 0, Math.PI * 2);
-  ctx.fillStyle = med;
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#ffdf8c';
-  ctx.stroke();
-
-  // Upper arch brass filigree framing the pop bumpers
+  // Upper arch gilded filigree framing the turbine bumpers
   ctx.beginPath();
   ctx.arc(cx, 286 * sy, 355, Math.PI * 1.12, Math.PI * 1.88);
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = 'rgba(250, 196, 82, 0.65)';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = 'rgba(255, 200, 74, 0.80)';
   ctx.stroke();
 
-  // Crisp labeled backlit floor inserts baked into playfield texture!
-  // Upper S-U-N rollovers
-  [['S', 195], ['U', 245], ['N', 295]].forEach(([ch, rx]) => {
-    drawBakedInsert(ctx, rx * sx, 126 * sy, 26, '#ffd24c', ch, '#180e03');
+  // High-contrast backlit playfield inserts: H-E-L top + I-O-S lanes + L1-L3 + 2X-8X + SAVE
+  [['H', 195], ['E', 245], ['L', 295]].forEach(([ch, rx]) => {
+    drawBakedInsert(ctx, rx * sx, 126 * sy, 27, '#ffcf44', ch, '#140b02');
   });
-  // Reactor Lock L1 / L2 / L3
+  drawBakedInsert(ctx, 64 * sx, 676 * sy, 22, '#2af4ff', 'I', '#04121a');
+  drawBakedInsert(ctx, 426 * sx, 676 * sy, 22, '#2af4ff', 'O', '#04121a');
+  drawBakedInsert(ctx, 33 * sx, 292 * sy, 22, '#ff9830', 'S', '#160902');
+
   [0, 1, 2].forEach((i) => {
-    drawBakedInsert(ctx, (PLAYFIELD_CENTER_X + (i - 1) * 44) * sx, 452 * sy, 25, '#2cf2ff', `L${i + 1}`, '#051520');
+    drawBakedInsert(ctx, (PLAYFIELD_CENTER_X + (i - 1) * 44) * sx, 434 * sy, 25, '#2cf4ff', `L${i + 1}`, '#04121c');
   });
-  // Multiplier arc 2X / 3X / 4X / 6X / 8X
   MULTIPLIER_STEPS.slice(1).forEach((val, i) => {
     const frac = i / 4 - 0.5;
-    const mx = (PLAYFIELD_CENTER_X + frac * 176) * sx;
+    const mx = (PLAYFIELD_CENTER_X + frac * 182) * sx;
     const my = (628 + Math.abs(frac) * 32) * sy;
-    drawBakedInsert(ctx, mx, my, 24, '#ffca44', `${val}X`, '#181003');
+    drawBakedInsert(ctx, mx, my, 25, '#ffc838', `${val}X`, '#160d02');
   });
-  // Crimson BALL SAVE shield between flippers
-  drawBakedInsert(ctx, PLAYFIELD_CENTER_X * sx, 744 * sy, 31, '#ff3d32', 'SAVE', '#ffffff');
+  drawBakedInsert(ctx, PLAYFIELD_CENTER_X * sx, 744 * sy, 31, '#ff352a', 'SAVE', '#ffffff');
 
-  // Ramp-entry glowing directional chase chevrons (Left SPIRAL + Right SKY-BRIDGE)
+  // High-luminance directional chase chevrons into SPIRAL, SKY-BRIDGE, ORBIT & KICKBACK
   for (let k = 0; k < 3; k += 1) {
-    drawBakedChevron(ctx, (124 - k * 6) * sx, (434 - k * 23) * sy, -1.78, 20, '#2cf2ff');
-    drawBakedChevron(ctx, (364 + k * 6) * sx, (424 - k * 23) * sy, -1.36, 20, '#ffca44');
+    drawBakedChevron(ctx, (124 - k * 6) * sx, (434 - k * 23) * sy, -1.78, 21, '#26f4ff');
+    drawBakedChevron(ctx, (364 + k * 6) * sx, (424 - k * 23) * sy, -1.36, 21, '#ffca3c');
   }
-  drawBakedChevron(ctx, 34 * sx, 412 * sy, -Math.PI * 0.5, 18, '#2be8b8');
-  drawBakedChevron(ctx, 28 * sx, 706 * sy, -Math.PI * 0.5, 16, '#2cf2ff');
+  drawBakedChevron(ctx, 34 * sx, 412 * sy, -Math.PI * 0.5, 19, '#2cf4c8');
+  drawBakedChevron(ctx, 28 * sx, 706 * sy, -Math.PI * 0.5, 17, '#2cf4ff');
 
-  // Crisp lane plaques
-  ctx.font = `900 38px ${UI_FONT}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffe18c';
-  ctx.fillText('HELIOS FOUNDRY', cx, 586 * sy);
-
-  // Shooter lane runway & dark drain recess
-  ctx.fillStyle = 'rgba(2, 5, 12, 0.78)';
+  // Shooter lane & deep drain channel
+  ctx.fillStyle = 'rgba(2, 4, 10, 0.86)';
   ctx.fillRect(488 * sx, 178 * sy, 44 * sx, 712 * sy);
-  ctx.fillStyle = '#010308';
+  ctx.fillStyle = '#010207';
   ctx.fillRect(184 * sx, 856 * sy, 122 * sx, 44 * sy);
 
-  // Lower brushed metal apron wings (text kept high above bottom edge so never clipped!)
-  const drawApron = (pts, label, lx, ly) => {
+  // Sculpted pitch-obsidian & gold lower apron plaques (authentic collector arcade copy!)
+  const drawApron = (pts, title, sub, lx, ly) => {
     ctx.beginPath();
     pts.forEach(([x, y], i) => {
       if (i === 0) ctx.moveTo(x * sx, y * sy);
       else ctx.lineTo(x * sx, y * sy);
     });
     ctx.closePath();
-    ctx.fillStyle = '#111a2e';
+    ctx.fillStyle = '#050811';
     ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = '#dfa944';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#f2bc48';
     ctx.stroke();
 
-    ctx.font = `900 22px ${UI_FONT}`;
-    ctx.fillStyle = '#ffdf8c';
-    ctx.fillText(label, lx * sx, ly * sy);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 20px ${UI_FONT}`;
+    ctx.fillStyle = '#ffe28c';
+    ctx.fillText(title, lx * sx, (ly - 10) * sy);
+    ctx.font = `800 14px ${UI_FONT}`;
+    ctx.fillStyle = '#3ef4e2';
+    ctx.fillText(sub, lx * sx, (ly + 11) * sy);
   };
-  drawApron([[4, 748], [152, 838], [184, 900], [4, 900]], 'HELIOS 3D', 72, 854);
-  drawApron([[484, 748], [338, 838], [306, 900], [484, 900]], '480HZ CCD', 416, 854);
+  drawApron([[4, 748], [152, 838], [184, 900], [4, 900]], 'HELIOS FOUNDRY', '3D WIDEBODY', 78, 856);
+  drawApron([[484, 748], [338, 838], [306, 900], [484, 900]], 'BANK OR SURGE', '4X OVERDRIVE', 410, 856);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -255,21 +237,92 @@ export function createSlingshotTexture() {
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
+  // Glossy pitch-obsidian slingshot top with crisp Art-Deco gold chevron border!
   const g = ctx.createLinearGradient(0, 0, 256, 256);
-  g.addColorStop(0, '#1f3668');
-  g.addColorStop(0.55, '#122144');
-  g.addColorStop(1, '#c96b28');
+  g.addColorStop(0, '#040814');
+  g.addColorStop(0.6, '#081022');
+  g.addColorStop(1, '#18100a');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
 
-  ctx.strokeStyle = '#ffdf88';
+  ctx.strokeStyle = '#ffcf54';
   ctx.lineWidth = 10;
-  for (let i = 0; i < 6; i += 1) {
+  ctx.strokeRect(10, 10, 236, 236);
+  ctx.strokeStyle = '#28f0e0';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(26, 26, 204, 204);
+
+  ctx.beginPath();
+  ctx.moveTo(48, 128);
+  ctx.lineTo(128, 48);
+  ctx.lineTo(208, 128);
+  ctx.lineTo(128, 208);
+  ctx.closePath();
+  ctx.strokeStyle = '#ffe082';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createCabinetFriezeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#070a14';
+  ctx.fillRect(0, 0, 1024, 128);
+
+  // Recessed glowing Art-Deco illuminated panel cells along widebody cabinet rails
+  ctx.strokeStyle = '#ffca4c';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 10, 1012, 108);
+
+  for (let x = 22; x < 980; x += 82) {
+    ctx.fillStyle = 'rgba(255, 174, 42, 0.34)';
+    ctx.strokeStyle = '#ffe488';
+    ctx.lineWidth = 4;
+    ctx.fillRect(x, 26, 66, 76);
+    ctx.strokeRect(x, 26, 66, 76);
+
     ctx.beginPath();
-    ctx.moveTo(0, i * 44);
-    ctx.lineTo(256, i * 44 + 40);
-    ctx.stroke();
+    ctx.moveTo(x + 12, 64);
+    ctx.lineTo(x + 33, 38);
+    ctx.lineTo(x + 54, 64);
+    ctx.lineTo(x + 33, 90);
+    ctx.closePath();
+    ctx.fillStyle = '#38f6ff';
+    ctx.fill();
   }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createRampSignTexture(label, hexColor) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 320;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  const col = `#${hexColor.toString(16).padStart(6, '0')}`;
+  ctx.fillStyle = '#040812';
+  ctx.fillRect(0, 0, 320, 96);
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = col;
+  ctx.strokeRect(6, 6, 308, 84);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#ffffff';
+  ctx.strokeRect(14, 14, 292, 68);
+
+  ctx.font = `900 42px ${UI_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(label, 160, 50);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -278,74 +331,74 @@ export function createSlingshotTexture() {
 export function createBackglassTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
-  canvas.height = 460;
+  canvas.height = 360;
   const ctx = canvas.getContext('2d');
 
-  const grad = ctx.createRadialGradient(512, 230, 30, 512, 230, 520);
-  grad.addColorStop(0, '#442610');
-  grad.addColorStop(0.45, '#13203b');
-  grad.addColorStop(1, '#050a16');
+  const grad = ctx.createRadialGradient(512, 180, 26, 512, 180, 520);
+  grad.addColorStop(0, '#6e3810');
+  grad.addColorStop(0.42, '#162544');
+  grad.addColorStop(1, '#050a18');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 1024, 460);
+  ctx.fillRect(0, 0, 1024, 360);
 
-  for (let i = 0; i < 32; i += 1) {
-    const a0 = (i / 32) * Math.PI * 2;
-    const a1 = ((i + 0.42) / 32) * Math.PI * 2;
+  for (let i = 0; i < 36; i += 1) {
+    const a0 = (i / 36) * Math.PI * 2;
+    const a1 = ((i + 0.42) / 36) * Math.PI * 2;
     ctx.beginPath();
-    ctx.moveTo(512, 240);
-    ctx.lineTo(512 + Math.cos(a0) * 620, 240 + Math.sin(a0) * 420);
-    ctx.lineTo(512 + Math.cos(a1) * 620, 240 + Math.sin(a1) * 420);
+    ctx.moveTo(512, 190);
+    ctx.lineTo(512 + Math.cos(a0) * 620, 190 + Math.sin(a0) * 380);
+    ctx.lineTo(512 + Math.cos(a1) * 620, 190 + Math.sin(a1) * 380);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 194, 72, 0.24)' : 'rgba(32, 224, 210, 0.14)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 200, 70, 0.34)' : 'rgba(32, 236, 230, 0.18)';
     ctx.fill();
   }
 
   for (const side of [-1, 1]) {
-    const gx = 512 + side * 320;
-    ctx.strokeStyle = 'rgba(255, 212, 112, 0.72)';
-    ctx.lineWidth = 4.5;
+    const gx = 512 + side * 365;
+    ctx.strokeStyle = 'rgba(255, 218, 118, 0.85)';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.arc(gx, 230, 108, 0, Math.PI * 2);
+    ctx.arc(gx, 180, 96, 0, Math.PI * 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.arc(gx, 230, 72, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(40, 238, 224, 0.72)';
+    ctx.arc(gx, 180, 60, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(42, 246, 238, 0.88)';
     ctx.stroke();
   }
 
-  const orb = ctx.createRadialGradient(512, 215, 12, 512, 215, 165);
-  orb.addColorStop(0, '#fff7cf');
-  orb.addColorStop(0.4, '#ffae34');
-  orb.addColorStop(0.75, 'rgba(255, 86, 28, 0.48)');
+  const orb = ctx.createRadialGradient(512, 165, 14, 512, 165, 185);
+  orb.addColorStop(0, '#fffbe0');
+  orb.addColorStop(0.38, '#ffb838');
+  orb.addColorStop(0.75, 'rgba(255, 92, 24, 0.56)');
   orb.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = orb;
   ctx.beginPath();
-  ctx.arc(512, 215, 165, 0, Math.PI * 2);
+  ctx.arc(512, 165, 185, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.strokeStyle = '#ffdf8c';
-  ctx.lineWidth = 10;
-  ctx.strokeRect(18, 18, 988, 424);
-  ctx.strokeStyle = '#2be8d0';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(32, 32, 960, 396);
+  ctx.strokeStyle = '#ffe28c';
+  ctx.lineWidth = 11;
+  ctx.strokeRect(14, 14, 996, 332);
+  ctx.strokeStyle = '#32f4e2';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(28, 28, 968, 304);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `900 98px ${UI_FONT}`;
-  ctx.lineWidth = 14;
-  ctx.strokeStyle = '#180d05';
-  ctx.strokeText('HELIOS FOUNDRY', 512, 196);
-  const txtGrad = ctx.createLinearGradient(0, 145, 0, 250);
+  ctx.font = `900 104px ${UI_FONT}`;
+  ctx.lineWidth = 16;
+  ctx.strokeStyle = '#180a02';
+  ctx.strokeText('HELIOS FOUNDRY', 512, 152);
+  const txtGrad = ctx.createLinearGradient(0, 98, 0, 212);
   txtGrad.addColorStop(0, '#ffffff');
-  txtGrad.addColorStop(0.45, '#ffdf7c');
-  txtGrad.addColorStop(1, '#ff8e28');
+  txtGrad.addColorStop(0.42, '#ffe88e');
+  txtGrad.addColorStop(1, '#ff9022');
   ctx.fillStyle = txtGrad;
-  ctx.fillText('HELIOS FOUNDRY', 512, 196);
+  ctx.fillText('HELIOS FOUNDRY', 512, 152);
 
-  ctx.font = `900 32px ${UI_FONT}`;
-  ctx.fillStyle = '#6cf7ec';
-  ctx.fillText('SOLAR REACTOR WIDEBODY · 3D PINBALL', 512, 298);
+  ctx.font = `900 34px ${UI_FONT}`;
+  ctx.fillStyle = '#7afff4';
+  ctx.fillText('SOLAR REACTOR 3D WIDEBODY', 512, 258);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -357,11 +410,11 @@ export function createWoodTexture() {
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#381a10';
+  ctx.fillStyle = '#2d140c';
   ctx.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 256; y += 3) {
-    const shade = 18 + Math.sin(y * 0.14) * 10 + Math.cos(y * 0.045) * 12;
-    ctx.fillStyle = `rgb(${Math.round(54 + shade)}, ${Math.round(25 + shade * 0.55)}, ${Math.round(14 + shade * 0.35)})`;
+    const shade = 16 + Math.sin(y * 0.14) * 9 + Math.cos(y * 0.045) * 11;
+    ctx.fillStyle = `rgb(${Math.round(46 + shade)}, ${Math.round(21 + shade * 0.5)}, ${Math.round(12 + shade * 0.35)})`;
     ctx.fillRect(0, y, 256, 3);
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -378,41 +431,45 @@ export function createBumperCapTexture(label, hexColor) {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   const colStr = `#${hexColor.toString(16).padStart(6, '0')}`;
-  // Deep jewel-saturated acrylic cap (no white center washout, razor-sharp bold numerals!)
-  const g = ctx.createRadialGradient(104, 96, 10, 128, 128, 126);
-  g.addColorStop(0, colStr);
-  g.addColorStop(0.68, colStr);
-  g.addColorStop(1, '#12070d');
-  ctx.fillStyle = g;
+
+  // Metallic dark-chrome turbine base with glowing radial plasma slots & bold score hub
+  ctx.fillStyle = '#0e1422';
   ctx.fillRect(0, 0, 256, 256);
 
-  // Subtle curved jewel rim crescent (keeps center richly colored)
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.arc(128, 128, 92, -Math.PI * 0.85, -Math.PI * 0.25);
-  ctx.stroke();
+  for (let i = 0; i < 12; i += 1) {
+    const a0 = (i / 12) * Math.PI * 2;
+    const a1 = ((i + 0.48) / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(128, 128);
+    ctx.arc(128, 128, 122, a0, a1);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 === 0 ? colStr : '#24304a';
+    ctx.fill();
+  }
 
-  ctx.strokeStyle = '#ffdf8c';
-  ctx.lineWidth = 12;
+  ctx.strokeStyle = '#ffe28c';
+  ctx.lineWidth = 14;
   ctx.beginPath();
   ctx.arc(128, 128, 114, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Dark inner medallion backing so numerals read cleanly even at 256x160 thumbnail scale
+  const core = ctx.createRadialGradient(128, 128, 8, 128, 128, 72);
+  core.addColorStop(0, '#10182b');
+  core.addColorStop(0.76, '#090e1a');
+  core.addColorStop(1, colStr);
   ctx.beginPath();
-  ctx.arc(128, 128, 66, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(8, 10, 18, 0.48)';
+  ctx.arc(128, 128, 72, 0, Math.PI * 2);
+  ctx.fillStyle = core;
   ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = 'rgba(255, 240, 195, 0.85)';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = colStr;
   ctx.stroke();
 
-  ctx.font = `900 58px ${UI_FONT}`;
+  ctx.font = `900 54px ${UI_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = '#06080f';
+  ctx.lineWidth = 10;
+  ctx.strokeStyle = '#04060c';
   ctx.strokeText(label, 128, 130);
   ctx.fillStyle = '#ffffff';
   ctx.fillText(label, 128, 130);
@@ -422,14 +479,55 @@ export function createBumperCapTexture(label, hexColor) {
   return tex;
 }
 
+export function createCoreLensTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  let lastKey = '';
+
+  function update(mult, mode) {
+    const key = `${mult}_${mode.id}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 124);
+    g.addColorStop(0, '#fffbe0');
+    g.addColorStop(0.44, mode.hudAccent);
+    g.addColorStop(0.78, '#1a0e06');
+    g.addColorStop(1, '#080c16');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 256);
+
+    ctx.strokeStyle = '#ffe594';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.arc(128, 128, 114, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.font = `900 92px ${UI_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 14;
+    ctx.strokeStyle = '#120802';
+    ctx.strokeText(`${mult}X`, 128, 132);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`${mult}X`, 128, 132);
+    texture.needsUpdate = true;
+  }
+
+  return { texture, update };
+}
+
 export function createFloorAlphaTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  const g = ctx.createRadialGradient(128, 128, 22, 128, 128, 126);
+  const g = ctx.createRadialGradient(128, 128, 36, 128, 128, 126);
   g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.55, 'rgba(255,255,255,0.55)');
+  g.addColorStop(0.65, 'rgba(255,255,255,0.72)');
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
@@ -439,7 +537,7 @@ export function createFloorAlphaTexture() {
 export function createLiveDmdTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
-  canvas.height = 160;
+  canvas.height = 144;
   const ctx = canvas.getContext('2d');
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -448,11 +546,11 @@ export function createLiveDmdTexture() {
     const upper = String(text).toUpperCase();
     const step = 6 * pitch;
     const x0 = cx - (upper.length * step - pitch) * 0.5;
-    const r = pitch * 0.42;
+    const r = pitch * 0.46;
     ctx.save();
     ctx.fillStyle = color;
     ctx.shadowColor = glow;
-    ctx.shadowBlur = pitch * 2.2;
+    ctx.shadowBlur = pitch * 2.6;
     ctx.beginPath();
     for (let c = 0; c < upper.length; c += 1) {
       const rows = getGlyph(upper[c]);
@@ -471,19 +569,40 @@ export function createLiveDmdTexture() {
       }
     }
     ctx.fill();
+    // White-hot inner dot cores for ultra-bright thumbnail legibility!
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255, 255, 240, 0.72)';
+    ctx.beginPath();
+    for (let c = 0; c < upper.length; c += 1) {
+      const rows = getGlyph(upper[c]);
+      const gx = x0 + c * step;
+      for (let row = 0; row < 7; row += 1) {
+        const bits = rows[row];
+        if (!bits) continue;
+        for (let col = 0; col < 5; col += 1) {
+          if (bits & (16 >> col)) {
+            const dx = gx + col * pitch + r;
+            const dy = topY + row * pitch + r;
+            ctx.moveTo(dx + r * 0.48, dy);
+            ctx.arc(dx, dy, r * 0.48, 0, Math.PI * 2);
+          }
+        }
+      }
+    }
+    ctx.fill();
     ctx.restore();
   }
 
   function update(state) {
     const mode = LIGHTING_MODES[state.lightingMode];
     const rules = state.rules;
-    ctx.fillStyle = '#090606';
-    ctx.fillRect(0, 0, 512, 160);
+    ctx.fillStyle = '#090504';
+    ctx.fillRect(0, 0, 512, 144);
 
-    ctx.fillStyle = '#22140d';
+    ctx.fillStyle = '#28160c';
     ctx.beginPath();
     for (let x = 8; x < 508; x += 8) {
-      for (let y = 8; y < 156; y += 8) {
+      for (let y = 8; y < 140; y += 8) {
         ctx.moveTo(x + 1.8, y);
         ctx.arc(x, y, 1.8, 0, Math.PI * 2);
       }
@@ -494,66 +613,54 @@ export function createLiveDmdTexture() {
     const scoreStr = rules.score.toLocaleString('en-US');
     const mult = getMultiplier(rules);
 
+    // Oversized ultra-bright LED score always dominant & readable at thumbnail scale!
     if (banner.timer > 0 && banner.title) {
-      const col = banner.accent === 'cyan' ? '#3cf4ff' : banner.accent === 'orange' ? '#ff8030' : mode.dmdBright;
-      drawDots(banner.title, 256, 14, banner.title.length > 14 ? 4.2 : 5.2, col, col);
-      if (banner.subtitle) drawDots(banner.subtitle, 256, 58, 3.0, mode.dmdPrimary, mode.dmdPrimary);
-      drawDots(scoreStr, 256, 90, 4.4, mode.dmdBright, mode.dmdPrimary);
+      const col = banner.accent === 'cyan' ? '#46f8ff' : banner.accent === 'orange' ? '#ff8a2e' : mode.dmdBright;
+      drawDots(banner.title, 256, 8, banner.title.length > 14 ? 4.4 : 5.4, col, col);
+      drawDots(scoreStr, 256, 56, scoreStr.length > 9 ? 6.6 : 7.6, mode.dmdBright, mode.dmdPrimary);
     } else {
-      drawDots(mode.label, 256, 12, 3.0, mode.dmdPrimary, mode.dmdPrimary);
-      drawDots(scoreStr, 256, 44, scoreStr.length > 9 ? 5.6 : 6.6, mode.dmdBright, mode.dmdPrimary);
+      drawDots(mode.label, 256, 10, 3.8, mode.dmdPrimary, mode.dmdPrimary);
+      drawDots(scoreStr, 256, 48, scoreStr.length > 9 ? 7.0 : 8.0, mode.dmdBright, mode.dmdPrimary);
     }
 
-    ctx.fillStyle = `${mode.dmdPrimary}66`;
-    ctx.fillRect(16, 126, 480, 2);
-    drawDots(`BALL ${state.ballNumber}/${state.ballsTotal}`, 124, 134, 2.8, mode.dmdPrimary, mode.dmdPrimary);
-    drawDots(`MULT ${mult}X`, 392, 134, 2.8, mode.dmdBright, mode.dmdPrimary);
+    ctx.fillStyle = `${mode.dmdPrimary}99`;
+    ctx.fillRect(14, 114, 484, 2);
+    drawDots(`BALL ${state.ballNumber}/${state.ballsTotal}`, 120, 121, 2.7, mode.dmdPrimary, mode.dmdPrimary);
+    drawDots(`MULT ${mult}X`, 392, 121, 2.7, mode.dmdBright, mode.dmdPrimary);
     texture.needsUpdate = true;
   }
 
   return { texture, update };
 }
 
-/**
- * Clean high-contrast studio reflection softbox environment map (pure liquid-mercury chrome
- * reflections on 3D pinballs and chrome wireform rails — zero blocky soccer-ball artifacts!).
- */
 export function createStudioEnvMap(renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0x162238);
+  envScene.background = new THREE.Color(0x0b1222);
 
-  // Smooth large overhead studio light dome + soft warm/cool rim softboxes
   const topDome = new THREE.Mesh(
-    new THREE.SphereGeometry(28, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.48),
-    new THREE.MeshBasicMaterial({ color: 0xf4f8ff, side: THREE.BackSide })
+    new THREE.SphereGeometry(28, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.44),
+    new THREE.MeshBasicMaterial({ color: 0xe6f0ff, side: THREE.BackSide })
   );
   envScene.add(topDome);
 
-  const horizonBand = new THREE.Mesh(
-    new THREE.CylinderGeometry(26, 26, 10, 32, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x3b4f74, side: THREE.BackSide })
-  );
-  horizonBand.position.y = -2;
-  envScene.add(horizonBand);
-
   const warmStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(36, 10),
-    new THREE.MeshBasicMaterial({ color: 0xffe5ad, side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(40, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffe094, side: THREE.DoubleSide })
   );
-  warmStrip.position.set(16, 10, 8);
+  warmStrip.position.set(18, 11, 8);
   warmStrip.lookAt(0, 0, 0);
   envScene.add(warmStrip);
 
   const coolStrip = new THREE.Mesh(
-    new THREE.PlaneGeometry(36, 10),
-    new THREE.MeshBasicMaterial({ color: 0x9ef6ff, side: THREE.DoubleSide })
+    new THREE.PlaneGeometry(40, 12),
+    new THREE.MeshBasicMaterial({ color: 0x7ef8ff, side: THREE.DoubleSide })
   );
-  coolStrip.position.set(-16, 9, -6);
+  coolStrip.position.set(-18, 10, -6);
   coolStrip.lookAt(0, 0, 0);
   envScene.add(coolStrip);
 
-  const rt = pmrem.fromScene(envScene, 0.08);
+  const rt = pmrem.fromScene(envScene, 0.06);
   pmrem.dispose();
   return rt.texture;
 }

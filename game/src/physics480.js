@@ -390,7 +390,17 @@ export function stepSweptPhysics480(state, geom, controls, dt, cb) {
       resolveSweptFlipper(ball, geom.flippers[i], state.flippers[i]);
     }
 
-    // Rollover switches (S-U-N)
+    // Center Pop-Up "Heat Shield" Drain Post (physical elastic blocker when raised!)
+    if (state.centerPost && state.centerPost.raised > 0.35 && !state.tilted) {
+      const cp = geom.centerPost;
+      if (resolvePost(ball, cp.x, cp.y, cp.r, 0.88)) {
+        ball.vy = Math.min(ball.vy, -380);
+        ball.vx += (ball.x < cp.x ? -1 : 1) * 85;
+        if (cb.onCenterPostSave) cb.onCenterPostSave(cp.x, cp.y);
+      }
+    }
+
+    // Rollover switches (H-E-L-I-O-S)
     for (let i = 0; i < geom.rollovers.length; i += 1) {
       const ro = geom.rollovers[i];
       if (Math.hypot(ball.x - ro.x, ball.y - ro.y) < ro.r + ball.r * 0.45 && state.rolloverCooldowns[i] <= 0) {
