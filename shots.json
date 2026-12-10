@@ -1,6 +1,6 @@
 [
-  { "name": "1-multiball-jackpot.jpg", "query": "?shot=cover&seed=7" },
-  { "name": "2-cabinet-ramp-shot.jpg", "query": "?shot=cabinet&seed=19" },
-  { "name": "3-bumper-combo-dmd.jpg", "query": "?shot=combo&seed=31" },
-  { "name": "4-gameover-summary.jpg", "query": "?shot=gameover&seed=42" }
+  { "name": "1-cover-3d-arcade.jpg", "query": "?shot=cover&seed=7" },
+  { "name": "2-overdrive-3quarter.jpg", "query": "?shot=overdrive&seed=19" },
+  { "name": "3-multiball-hero.jpg", "query": "?shot=multiball&seed=31" },
+  { "name": "4-gameover-debrief.jpg", "query": "?shot=gameover&seed=42" }
 ]

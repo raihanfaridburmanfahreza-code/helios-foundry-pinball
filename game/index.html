@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HELIOS FOUNDRY — Arcade Pinball</title>
+<title>HELIOS FOUNDRY 3D — True WebGL Arcade Pinball</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
   html, body {
@@ -12,10 +12,10 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #070a13;
+    background: #04070f;
     user-select: none;
     -webkit-user-select: none;
-    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    font-family: "Segoe UI", system-ui, sans-serif;
   }
   #stage {
     position: fixed;
@@ -23,18 +23,32 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: radial-gradient(circle at 38% 44%, #151c33 0%, #090d19 62%, #05070e 100%);
+    background: #04070f;
   }
-  #pinball-canvas {
-    display: block;
+  #viewport {
+    position: relative;
     width: 100%;
     height: 100%;
+    max-width: 160vh;
+    max-height: 62.5vw;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background: #050812;
+  }
+  #webgl-canvas, #hud-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
     touch-action: none;
+  }
+  #hud-canvas {
     cursor: pointer;
     outline: none;
   }
-  #pinball-canvas:focus-visible {
-    box-shadow: inset 0 0 0 3px #ffb347;
+  #hud-canvas:focus-visible {
+    box-shadow: inset 0 0 0 3px #ffbd45;
   }
   #sr-status {
     position: absolute;
@@ -48,11 +62,14 @@
 </head>
 <body>
 <main id="stage">
-  <canvas
-    id="pinball-canvas"
-    tabindex="0"
-    aria-label="Helios Foundry 2.5D Arcade Pinball: use Z and Slash or Left and Right arrows for flippers, Space to launch plunger, Shift or Up to nudge"
-  ></canvas>
+  <div id="viewport">
+    <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+    <canvas
+      id="hud-canvas"
+      tabindex="0"
+      aria-label="Helios Foundry 3D Arcade Pinball: Z and Slash or Arrow keys for flippers, Space for plunger, Shift to nudge, B to bank forge pot, C to cycle 3D camera"
+    ></canvas>
+  </div>
   <p id="sr-status" role="status" aria-live="polite"></p>
 </main>
 <script type="module" src="./src/main.js"></script>

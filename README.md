@@ -1,25 +1,26 @@
-# HELIOS FOUNDRY · 2.5D Arcade Pinball
+# HELIOS FOUNDRY 3D · True WebGL Widebody Pinball
 
 [![make.fun · best-pinball-game-20261208-1600](https://make.fun/badge/best-pinball-game-20261208-1600.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
 [![rank](https://make.fun/badge/best-pinball-game-20261208-1600/raihanfaridburmanfahreza-code/helios-foundry-pinball/rank.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
-[![reward](https://make.fun/badge/best-pinball-game-20261208-1600/raihanfaridburmanfahreza-code/helios-foundry-pinball/reward.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
+[![reward](https://make.fun/badge/best-pinball-game-20261208-1600/raihanfaridburmanfahreza-code/helios-foundry-pinball/reward.svg)](https://make.fun/bounty/best-pinball-game-20261208-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-pinball-game-20261208-1600)
 
-An original, 100% offline **2.5D angled widebody arcade pinball game** built with pure HTML5 Canvas 2D perspective projection, 17 single-responsibility ES modules, and procedural Web Audio API sound effects (zero external assets, zero CDN dependencies, zero network requests). Built for make.fun's [Make the best pinball game](https://make.fun/bounty/best-pinball-game-20261208-1600) bounty.
+An original, 100% offline **True 3D WebGL widebody arcade pinball game** built with locally vendored Three.js (`game/vendor/three.min.js`), 14 modular ES source files, 480Hz swept-CCD physics, and procedural Web Audio API sound effects (zero external assets, zero CDN dependencies, zero network requests). Built for make.fun's [Make the best pinball game](https://make.fun/bounty/best-pinball-game-20261208-1600) bounty.
 
 ## Features
-- **True 2.5D Widebody Pinball Cabinet (`game/src/projection.js`, `game/src/cabinetRenderer.js`, `game/src/tableRenderer.js`)**: Keystone perspective projection with varnished wood flanks, brushed-brass rails, beveled lockdown bar, recessed center drain trough, subtle tempered-glass sheen, extruded walls, physical hinged one-way shooter gate, shaded helical plunger spring, and 3D-extruded hardware.
-- **Two Selectable Original Tables (`game/src/config.js`, `game/src/cabinetRenderer.js`)**: Switch live between **HELIOS FOUNDRY** (Art-Deco Solar Observatory with golden sunburst/gear mural and `SPIRAL` / `BRIDGE` ramps) and **ABYSSAL REACTOR** (Deep-Sea Hydro-Turbine with 6-blade impeller, sonar sweep, and `CONDUIT` / `TRENCH` ramps).
-- **Sub-Stepped Pinball Physics (`game/src/physics.js`, `game/src/tableGeometry.js`)**: 8x sub-stepped (`1/480s`) anti-tunneling rigid-body physics, swept lever-arm flipper velocity transfer with cradling & full-upstroke kinetic arcs, 3 oversized pop bumpers with radial shockwaves, twin rubber slingshots, 3-bank drop targets, 3-bank standup targets, left orbit mechanical spinner, elevated 3D wireform ramp splines with offset ground drop-shadows, left outlane laser kickback, and ball-to-ball Multiball collisions.
-- **Missions, 3-Ball Multiball & Super Jackpot (`game/src/rules.js`, `game/src/world.js`)**: 4 live table missions, `S-U-N` / `S-E-A` flipper-shiftable rollover lanes advancing the `2X–8X` multiplier ladder, 3-stage Reactor Vault Ball Lock launching **3-Ball Multiball** with `JACKPOT` and `SUPER JACKPOT` ramp shots, `BALL SAVE` shield, combo streaks, and physical **Tilt Pendulum** nudge system.
-- **Authentic Dot-Matrix Display (DMD) Backbox (`game/src/dmdRenderer.js`, `game/src/overlayRenderer.js`)**: Genuine circular-dot LED matrix scoreboard with custom bitmap typography, persistent `BALL` and `MULT` strip, animated `MULTIBALL!`, `JACKPOT!`, and `BUMPER FRENZY!` banners, segmented LED mission gauges, live swinging Tilt Bob, and full Game Over score breakdown.
-- **100% Procedural Arcade Audio (`game/src/audio.js`)**: Web Audio API synthesized flipper solenoid clacks, combo-pitched bumper chimes, slingshot coils, drop-target snaps, spinner ticks, ramp arpeggios, plunger spring recoil, and multiball fanfares.
+- **True 3D WebGL Widebody Pinball Cabinet (`game/src/scene3d.js`, `game/src/textures3d.js`, `game/src/lighting3d.js`)**: Beveled walnut-and-brass widebody cabinet with steel lockdown bar, chrome arcade legs, towering physical 3D backbox with backlit Art-Deco Solar Foundry translight, stereo speakers, and live 3D dot-matrix LED display (`DMD`).
+- **Elevated 3D Playfield Hardware & Studio Environment**: Twin elevated 3D wireform/crystal Sky-Ramps (`SPIRAL` & `BRIDGE`), 3 jewel-toned 3D pop bumpers with real-time dynamic PointLights and ring shockwaves, Art-Deco rubber slingshots, 3-bank drop targets, 3-bank standup targets, mechanical left-orbit spinner, physical helical spring plunger, glossy midnight-navy playfield with recessed brass-bezel inserts (`S U N`, `L1-L3`, `2X-8X`, `SAVE`), and radial-fade obsidian studio lighting.
+- **3 Camera Angles & 3 Dynamic Lighting Modes (`C`)**: Cycle live between **CAM 3D** (Full Arcade Cabinet), **CAM 3/4** (Dramatic Angled Close-Up), and **CAM HERO** (Low Multiball Angle). Real-time 3D lighting shifts across **Classic Forge** (Molten Gold & Deep Midnight-Navy), **Overdrive** (Lava Orange & Amber), and **3-Ball Multiball** (Electric Cyan & Neon Magenta).
+- **Risk-Reward `BANK vs SURGE` System & 3-Column Translucent HUD (`game/src/rules.js`, `game/src/hudRenderer.js`)**: Accumulate an unbanked **Forge Pot** while pushing the arc **Heat Risk Gauge** up to `4.0X Overdrive`. Press `B` to safely **BANK POT** into the Vault or push your luck for escalated payouts while managing Foundry Missions, 3-stage Vault Ball Locks (`L1/L2/L3`), `BALL SAVE`, `KICKBACK`, and the 3-step `TILT BOB` pendulum.
+- **480Hz Swept-CCD Rigid-Body Physics (`game/src/physics480.js`, `game/src/tableGeometry.js`)**: 8x sub-stepped (`1/480s`) swept-segment continuous collision detection preventing ball tunneling at peak velocity, live-catch flipper cradle damping, lever-arm velocity transfer, elevated 3D ramp spline traversal, and multi-ball collision resolution.
+- **100% Procedural Web Audio SFX (`game/src/audio.js`)**: Synthesized flipper solenoid clacks, combo-pitched bumper chimes, slingshot coils, drop-target snaps, spinner ticks, ramp arpeggios, plunger spring recoil, vault bank chimes, and multiball fanfares.
 
 ## Controls
-- `Z` / `Left Arrow` / `A` / Left Click: Left Flipper (also shifts top rollover lamps left)
-- `/` / `Right Arrow` / `D` / Right Click: Right Flipper (also shifts top rollover lamps right)
-- Hold & Release `Space` / `Down Arrow` / `S`: Pull and launch spring plunger
-- `Shift` / `Up Arrow` / `W`: Nudge table (watch the 3-step Tilt Pendulum!)
-- `T` / `Tab`: Switch table (`HELIOS FOUNDRY` / `ABYSSAL REACTOR`)
+- `Z` / `Left Arrow` / `A` / Left Click: Left Flipper (shifts top `S-U-N` rollover lamps left)
+- `/` / `Right Arrow` / `D` / Right Click: Right Flipper (shifts top `S-U-N` rollover lamps right)
+- Hold & Release `Space` / `Down Arrow` / `S`: Pull and launch 3D spring plunger
+- `B`: Bank unbanked Forge Pot safely into the Vault (`BANK vs SURGE`)
+- `C`: Switch 3D Camera Angle (`CAM 3D` / `CAM 3/4` / `CAM HERO`)
+- `Shift` / `Up Arrow` / `W`: Nudge table (watch `TILT BOB 0/3`)
 - `M`: Toggle Audio · `P` / `Esc`: Pause · `R`: New Game
 
 ## Run Locally

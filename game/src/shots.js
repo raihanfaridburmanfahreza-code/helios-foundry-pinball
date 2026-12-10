@@ -1,17 +1,17 @@
-// Deterministic live-simulation screenshot stager (?shot=cover|cabinet|combo|gameover).
-// Plays real physics and rules forward so every screenshot is an unedited browser render
-// showcasing active flippers, luminous ball trails, shockwave rings, elevated ramps, and DMD.
+// Deterministic live-simulation screenshot stager for all 4 showcase scenes:
+//   ?shot=cover      -> CAM 3D Full Arcade (Molten Gold & Emerald, full backbox, dual-ball action)
+//   ?shot=overdrive  -> CAM 3/4 Dramatic Close-Up (Lava Orange Overdrive 4.0X bumper collision)
+//   ?shot=multiball  -> CAM HERO Low Multiball Angle (Cyan/Magenta 3-ball ramps + Jackpot)
+//   ?shot=gameover   -> CAM 3D + luxury Match Debrief modal & Hall of Fame
 
 import { FRAME_STEP } from './config.js';
 import { showDmdBanner } from './rules.js';
-import { SCREEN_GAME_OVER, SCREEN_PLAY, SCREEN_TITLE } from './renderer.js';
 
-function autopilotControls(state, stepIndex) {
+function autopilot(state, stepIndex) {
   let leftFlipper = false;
   let rightFlipper = false;
   let plungerHold = false;
-  for (let i = 0; i < state.balls.length; i += 1) {
-    const b = state.balls[i];
+  for (const b of state.balls) {
     if (!b.active) continue;
     if (b.inShooter) {
       plungerHold = stepIndex % 55 < 42;
@@ -26,49 +26,145 @@ function autopilotControls(state, stepIndex) {
   return { leftFlipper, rightFlipper, plungerHold, nudgeX: 0, nudgeY: 0 };
 }
 
-function advanceRealPlay(world, steps) {
+function advance(world, steps) {
   for (let i = 0; i < steps; i += 1) {
-    world.step(FRAME_STEP, autopilotControls(world.state, i));
+    world.step(FRAME_STEP, autopilot(world.state, i));
   }
 }
 
-function launchBallIntoRamp(world, ball, rampIndex) {
-  const ramp = world.state.geometry.ramps[rampIndex];
-  ball.x = ramp.entryX;
-  ball.y = ramp.entryY + 14;
+function shootRamp(world, ball, rampIndex) {
+  const r = world.state.geometry.ramps[rampIndex];
+  ball.x = r.entryX;
+  ball.y = r.entryY + 14;
   ball.vx = rampIndex === 0 ? -90 : 90;
-  ball.vy = -810;
+  ball.vy = -820;
   ball.inShooter = false;
   ball.rampCooldown = 0;
   ball.trail = [];
 }
 
-function aimBallAtBumper(world, ball, bumperIndex, fromRight = false) {
-  const b = world.state.geometry.bumpers[bumperIndex];
-  ball.x = b.x + (fromRight ? 24 : -24);
+function shootBumper(world, ball, idx, fromRight = false) {
+  const b = world.state.geometry.bumpers[idx];
+  ball.x = b.x + (fromRight ? 26 : -26);
   ball.y = b.y + b.r + 24;
-  ball.vx = fromRight ? -210 : 210;
-  ball.vy = -680;
+  ball.vx = fromRight ? -215 : 215;
+  ball.vy = -700;
   ball.inShooter = false;
+  ball.trail = [];
 }
 
 export function stageShot(name, world) {
-  const shotName = String(name || 'cover').toLowerCase();
+  const key = String(name || 'cover').toLowerCase();
 
-  if (shotName === 'title') {
-    world.selectTable(0);
+  if (key === 'cover') {
+    // Shot 1 (HERO COVER): CAM 3D Full Arcade — Full glowing Backbox + Glossy Midnight-Navy Deck
+    // + 2 gleaming mirror-chrome pinballs (one soaring Left Sky-Ramp, one rocketing off active Right Flipper!)
     world.reset(false);
-    world.state.bestScore = 1948750;
-    advanceRealPlay(world, 25);
-    return { screen: SCREEN_TITLE };
+    world.cycleCamera(0);
+    world.state.bestScore = 2184750;
+    advance(world, 75);
+
+    const ballA = world.state.balls[0];
+    if (ballA) {
+      world.state.ballNumber = 2;
+      world.state.rolloverLit = [true, true, false];
+      world.state.dropTargetsDown = [true, false, true];
+      world.state.standupLit = [true, true, false];
+      world.state.rules.multiplierIndex = 3; // 4X
+      world.state.rules.bumperHits = 7;
+      world.state.rules.rampShots = 3;
+      world.state.rules.comboCount = 4;
+      world.state.rules.maxCombo = 4;
+      world.state.rules.lockedBalls = 2;
+      world.state.rules.unbankedPot = 86500;
+      world.state.rules.heat = 0.56;
+      world.state.rules.overdriveActive = false;
+      world.state.rules.score = 842500;
+      world.state.effects.rings.length = 0;
+      world.state.effects.sparks.length = 0;
+
+      // Spawn a 2nd live chrome ball right above the snapping Right Flipper for unforgettable cover energy!
+      const ballB = {
+        ...ballA,
+        x: 294,
+        y: 774,
+        z: 0,
+        vx: -115,
+        vy: -760,
+        inShooter: false,
+        rampId: null,
+        trail: [],
+      };
+      world.state.balls.push(ballB);
+
+      // Ball A climbs the gleaming Left Spiral Sky-Ramp while Ball B shoots upward off raised Right Flipper!
+      shootRamp(world, ballA, 0);
+      for (let i = 0; i < 16; i += 1) {
+        world.step(FRAME_STEP, { leftFlipper: false, rightFlipper: i >= 6, plungerHold: false, nudgeX: 0, nudgeY: 0 });
+      }
+      world.state.bumperFlashes[0] = 0.72;
+      world.state.bumperFlashes[2] = 0.92;
+      world.state.rampFlashes[0] = 0.95;
+      world.addRing(245, 336, 18, 0x00e5ff, 110, 0.45);
+      world.addSparks(245, 336, 20, 0xffd25a, 20);
+      world.state.lightingMode = 'classic';
+      world.addCallout('SPIRAL SKY-RAMP!', 'COMBO X4 · +72,000', '#ffe078', 2.4);
+      showDmdBanner(world.state.rules, 'SKY-RAMP X4!', 'VAULT LOCK READY', 2.6, 'gold');
+    }
+    return { screen: 'play' };
   }
 
-  if (shotName === 'cover') {
-    // Shot 1 (Cover): Helios Foundry 3-Ball Multiball & Super Jackpot Action!
-    world.selectTable(0);
+  if (key === 'overdrive') {
+    // Shot 2: CAM 3/4 Dramatic Angled Close-Up — Overdrive Lava Orange & Amber Glow
     world.reset(false);
-    world.state.bestScore = 2450000;
-    advanceRealPlay(world, 85);
+    world.cycleCamera(1);
+    world.state.bestScore = 2184750;
+    advance(world, 70);
+
+    const ball = world.state.balls[0];
+    if (ball) {
+      world.state.ballNumber = 2;
+      world.state.rolloverLit = [true, true, true];
+      world.state.dropTargetsDown = [true, true, false];
+      world.state.standupLit = [true, true, false];
+      world.state.rules.multiplierIndex = 4; // 6X
+      world.state.rules.bumperHits = 14;
+      world.state.rules.bumperMissionDone = true;
+      world.state.rules.dropBankClears = 2;
+      world.state.rules.rampShots = 4;
+      world.state.rules.comboCount = 5;
+      world.state.rules.maxCombo = 5;
+      world.state.rules.lockedBalls = 2;
+      world.state.rules.unbankedPot = 194000;
+      world.state.rules.heat = 0.88;
+      world.state.rules.peakHeat = 0.88;
+      world.state.rules.overdriveActive = true;
+      world.state.rules.score = 1246800;
+      world.state.effects.rings.length = 0;
+      world.state.effects.sparks.length = 0;
+
+      shootBumper(world, ball, 2, false);
+      for (let i = 0; i < 8; i += 1) {
+        world.step(FRAME_STEP, { leftFlipper: i >= 2, rightFlipper: false, plungerHold: false, nudgeX: 0, nudgeY: 0 });
+      }
+      world.state.bumperFlashes[0] = 0.9;
+      world.state.bumperFlashes[2] = 1.0;
+      world.addRing(245, 336, 18, 0xff7020, 118, 0.44);
+      world.addRing(192, 244, 18, 0xffe048, 96, 0.44);
+      world.addSparks(245, 336, 22, 0xff8028, 24);
+      world.state.lightingMode = 'overdrive';
+      world.addCallout('OVERDRIVE 4.0X!', 'BUMPER FRENZY +66,000', '#ff8030', 2.4);
+      showDmdBanner(world.state.rules, 'OVERDRIVE 4X!', 'PRESS B TO BANK 776K', 2.8, 'orange');
+    }
+    return { screen: 'play' };
+  }
+
+  if (key === 'multiball') {
+    // Shot 3: CAM HERO Low Multiball Angle — Electric Cyan & Neon Magenta 3-Ball Chaos
+    world.reset(false);
+    world.cycleCamera(2);
+    world.state.bestScore = 2184750;
+    advance(world, 75);
 
     const primary = world.state.balls[0];
     if (primary) {
@@ -77,179 +173,87 @@ export function stageShot(name, world) {
       world.state.dropTargetsDown = [true, true, false];
       world.state.standupLit = [true, true, true];
       world.state.rules.multiplierIndex = 4; // 6X
-      world.state.rules.bumperHits = 11;
+      world.state.rules.bumperHits = 18;
       world.state.rules.bumperMissionDone = true;
       world.state.rules.dropBankClears = 2;
-      world.state.rules.rampShots = 4;
+      world.state.rules.rampShots = 6;
+      world.state.rules.jackpotsScored = 2;
       world.state.rules.comboCount = 6;
-      world.state.rules.comboTimer = 4.6;
       world.state.rules.maxCombo = 6;
       world.state.rules.lockedBalls = 2;
       world.state.rules.lockLit = true;
-      world.state.rules.score = 1284500;
+      world.state.rules.unbankedPot = 148000;
+      world.state.rules.heat = 0.78;
+      world.state.rules.peakHeat = 0.86;
+      world.state.rules.score = 1588900;
 
-      // Legitimately trigger 3-Ball Multiball via Reactor Vault physics capture!
       primary.x = world.state.geometry.lockVault.x;
       primary.y = world.state.geometry.lockVault.y + 8;
       primary.vx = 0;
       primary.vy = -120;
       primary.inShooter = false;
       primary.vaultCooldown = 0;
-      advanceRealPlay(world, 12);
+      advance(world, 12);
+      world.state.effects.rings.length = 0;
+      world.state.effects.sparks.length = 0;
 
-      // Clear stale vault popup so only crisp, non-overlapping action popups appear
-      world.state.particles.clear();
-
-      // Place our 3 live chrome balls on 3 clean, unobstructed high-drama trajectories:
-      // Ball 0: soaring high up the Left Elevated Spiral Ramp (z~42, clear shadow & trail)
-      // Ball 1: blasting right off the Top-Right Amber Pop Bumper with expanding shockwaves
-      // Ball 2: rocketing upward cleanly off the actively snapping Right Flipper!
-      const liveBalls = world.state.balls.filter((b) => b.active);
-      if (liveBalls[0]) {
-        liveBalls[0].vaultTimer = 0;
-        launchBallIntoRamp(world, liveBalls[0], 0);
+      const balls = world.state.balls.filter((b) => b.active);
+      if (balls[0]) {
+        balls[0].vaultTimer = 0;
+        shootRamp(world, balls[0], 1);
       }
-      if (liveBalls[1]) {
-        aimBallAtBumper(world, liveBalls[1], 1, true);
+      if (balls[1]) {
+        shootBumper(world, balls[1], 0, true);
       }
-      if (liveBalls[2]) {
-        liveBalls[2].x = 288;
-        liveBalls[2].y = 782;
-        liveBalls[2].vx = 95;
-        liveBalls[2].vy = -790;
-        liveBalls[2].inShooter = false;
-        liveBalls[2].trail = [];
+      if (balls[2]) {
+        balls[2].x = 290;
+        balls[2].y = 776;
+        balls[2].vx = -120;
+        balls[2].vy = -780;
+        balls[2].inShooter = false;
+        balls[2].trail = [];
       }
 
-      for (let i = 0; i < 14; i += 1) {
-        world.step(FRAME_STEP, {
-          leftFlipper: false,
-          rightFlipper: i >= 5,
-          plungerHold: false,
-          nudgeX: 0,
-          nudgeY: 0,
-        });
+      for (let i = 0; i < 16; i += 1) {
+        world.step(FRAME_STEP, { leftFlipper: false, rightFlipper: i >= 6, plungerHold: false, nudgeX: 0, nudgeY: 0 });
       }
-
-      // Cleanly ensure single dramatic mid-playfield jackpot callout (zero bumper text collisions!)
-      world.state.particles.popups.length = 0;
-      world.state.particles.emitBumperImpact(298, 244, '#ffb830', world.state.rng);
-      world.state.particles.addRing(245, 334, 14, '#38e8ff', 33, 98, 0.42, 4.5);
-      world.state.particles.addPopup(245, 514, 'SUPER JACKPOT LIT!', '#ffe066', 1.24);
-      world.state.particles.addPopup(355, 200, '+30,000', '#ffd86b', 0.96);
-      world.state.rules.superJackpotReady = true;
-      showDmdBanner(world.state.rules, 'MULTIBALL!', 'SUPER JACKPOT LIT', 3.0, 'gold');
+      world.state.bumperFlashes[0] = 0.95;
+      world.state.bumperFlashes[1] = 0.85;
+      world.state.rampFlashes[1] = 1.0;
+      world.addRing(192, 244, 18, 0xff32cc, 114, 0.48);
+      world.addRing(245, 336, 18, 0x00f0ff, 126, 0.48);
+      world.addSparks(434, 160, 56, 0x00f0ff, 22);
+      world.state.lightingMode = 'multiball';
+      world.state.rules.unbankedPot = 165000;
+      world.addCallout('JACKPOT! +280,000', '3-BALL MULTIBALL · SUPER JP LIT', '#38f4ff', 2.8);
+      showDmdBanner(world.state.rules, 'JACKPOT!', '3-BALL MULTIBALL', 3.0, 'cyan');
     }
-    return { screen: SCREEN_PLAY };
+    return { screen: 'play' };
   }
 
-  if (shotName === 'cabinet') {
-    // Shot 2: Full Cabinet & Elevated Sky-Bridge Ramp Shot (Helios Foundry single-ball skill)
-    world.selectTable(0);
-    world.reset(false);
-    world.state.bestScore = 1948750;
-    advanceRealPlay(world, 70);
-
-    const ball = world.state.balls[0];
-    if (ball) {
-      world.state.ballNumber = 1;
-      world.state.rolloverLit = [true, false, true];
-      world.state.dropTargetsDown = [true, false, true];
-      world.state.standupLit = [true, false, false];
-      world.state.rules.multiplierIndex = 2; // 3X
-      world.state.rules.bumperHits = 6;
-      world.state.rules.rampShots = 2;
-      world.state.rules.comboCount = 3;
-      world.state.rules.comboTimer = 4.4;
-      world.state.rules.maxCombo = 3;
-      world.state.rules.lockedBalls = 1;
-      world.state.rules.score = 486250;
-      world.state.particles.clear();
-
-      // Shoot ball cleanly up Right Elevated Sky-Bridge Ramp while Left Flipper is fully snapped up!
-      launchBallIntoRamp(world, ball, 1);
-      for (let i = 0; i < 20; i += 1) {
-        world.step(FRAME_STEP, {
-          leftFlipper: i >= 10,
-          rightFlipper: false,
-          plungerHold: false,
-          nudgeX: 0,
-          nudgeY: 0,
-        });
-      }
-      world.state.particles.popups.length = 0;
-      world.state.particles.addPopup(340, 194, 'SKY-BRIDGE +48,000', '#ffd859', 1.12);
-      showDmdBanner(world.state.rules, 'RAMP COMBO X3!', 'SKY-BRIDGE LIT', 2.4, 'cyan');
-    }
-    return { screen: SCREEN_PLAY };
-  }
-
-  if (shotName === 'combo') {
-    // Shot 3: Bumper Frenzy & DMD Celebration on Distinct Table 2 (ABYSSAL REACTOR)
-    world.selectTable(1);
-    world.reset(false);
-    world.state.bestScore = 1890000;
-    advanceRealPlay(world, 65);
-
-    const ball = world.state.balls[0];
-    if (ball) {
-      world.state.ballNumber = 2;
-      world.state.rolloverLit = [true, true, true];
-      world.state.dropTargetsDown = [true, true, false];
-      world.state.standupLit = [true, true, false];
-      world.state.rules.multiplierIndex = 3; // 4X
-      world.state.rules.bumperHits = 12;
-      world.state.rules.bumperMissionDone = true;
-      world.state.rules.dropBankClears = 1;
-      world.state.rules.rampShots = 3;
-      world.state.rules.comboCount = 5;
-      world.state.rules.comboTimer = 4.8;
-      world.state.rules.maxCombo = 5;
-      world.state.rules.lockedBalls = 2;
-      world.state.rules.score = 842600;
-      world.state.particles.clear();
-
-      // Chain crisp real bumper impacts so ball ricochets cleanly clear of L1 with bright trail!
-      aimBallAtBumper(world, ball, 0, false);
-      for (let i = 0; i < 5; i += 1) {
-        world.step(FRAME_STEP, { leftFlipper: false, rightFlipper: false, plungerHold: false, nudgeX: 0, nudgeY: 0 });
-      }
-      ball.x = 225;
-      ball.y = 374;
-      ball.vx = 140;
-      ball.vy = -560;
-      ball.trail = [];
-      for (let i = 0; i < 10; i += 1) {
-        world.step(FRAME_STEP, { leftFlipper: i >= 3, rightFlipper: false, plungerHold: false, nudgeX: 0, nudgeY: 0 });
-      }
-
-      world.state.particles.popups.length = 0;
-      world.state.particles.emitBumperImpact(192, 244, '#ff5d6c', world.state.rng);
-      world.state.particles.emitBumperImpact(245, 334, '#ffd94a', world.state.rng);
-      world.state.particles.addPopup(245, 502, 'BUMPER FRENZY +80,000', '#3ff5d2', 1.18);
-      showDmdBanner(world.state.rules, 'BUMPER FRENZY!', 'SUPER COMBO X5', 2.5, 'cyan');
-    }
-    return { screen: SCREEN_PLAY };
-  }
-
-  // Shot 4: Game Over Score Summary (clean single score on DMD, zero duplicate score!)
-  world.selectTable(0);
+  // Shot 4: Luxury Match Debrief & Hall of Fame over full illuminated 3D Cabinet
   world.reset(false);
-  world.state.bestScore = 1250000;
-  advanceRealPlay(world, 60);
+  world.cycleCamera(0);
+  world.state.bestScore = 1825000;
+  advance(world, 60);
   world.state.ballNumber = 3;
-  world.state.rules.score = 1948750;
-  world.state.bestScore = 1948750;
+  world.state.rules.score = 2184750;
+  world.state.bestScore = 2184750;
   world.state.isNewBest = true;
-  world.state.rules.bumperHits = 38;
-  world.state.rules.rampShots = 9;
-  world.state.rules.jackpotsScored = 3;
-  world.state.rules.maxCombo = 6;
-  world.state.rules.dropBankClears = 4;
+  world.state.rules.bumperHits = 44;
+  world.state.rules.rampShots = 11;
+  world.state.rules.vaultBanks = 4;
+  world.state.rules.totalBanked = 684000;
+  world.state.rules.jackpotsScored = 4;
+  world.state.rules.maxCombo = 7;
   world.state.rules.multiplierIndex = 5; // 8X
+  world.state.rules.peakHeat = 0.94;
+  world.state.rules.heat = 0.32;
+  world.state.rules.unbankedPot = 0;
   world.state.rules.bumperMissionDone = true;
   world.state.balls = [];
-  world.state.particles.clear();
-  showDmdBanner(world.state.rules, 'GAME OVER', 'NEW HIGH SCORE!', 5.0, 'gold');
-  return { screen: SCREEN_GAME_OVER };
+  world.state.effects.callout.timer = 0;
+  world.state.lightingMode = 'classic';
+  showDmdBanner(world.state.rules, 'MATCH DEBRIEF', 'NEW RECORD 2,184,750', 5.0, 'gold');
+  return { screen: 'gameover' };
 }
