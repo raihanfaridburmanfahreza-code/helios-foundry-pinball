@@ -1,5 +1,5 @@
-// Unified keyboard and mouse controller: flippers, spring plunger, table nudge,
-// BANK forge pot (B), MAG-POST drain shield (E), cycle 3D camera (C), rules (H), audio (M), pause (P).
+// Unified keyboard and mouse controller: 3 flippers (L/R + 3rd Upper), spring plunger, nudge,
+// BANK forge pot (B), MAG-POST drain shield (E), Instant Replay 0.4x (R), camera (C), rules (H).
 
 import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from './config.js';
 
@@ -12,6 +12,7 @@ export const ACTION_BANK = 16;
 export const ACTION_RESTART = 32;
 export const ACTION_POST = 64;
 export const ACTION_RULES = 128;
+export const ACTION_REPLAY = 256;
 
 export function createInput(canvas) {
   const keys = new Set();
@@ -57,7 +58,8 @@ export function createInput(canvas) {
     if (c === 'KeyB') pendingActions |= ACTION_BANK;
     if (c === 'KeyE') pendingActions |= ACTION_POST;
     if (c === 'KeyH') pendingActions |= ACTION_RULES;
-    if (c === 'KeyR') pendingActions |= ACTION_RESTART;
+    if (c === 'KeyR') pendingActions |= ACTION_REPLAY;
+    if (c === 'KeyN') pendingActions |= ACTION_RESTART;
 
     if (c === 'ArrowUp' || c === 'KeyW' || c === 'ShiftLeft' || c === 'ShiftRight') {
       nudgeY = -1;
@@ -119,6 +121,7 @@ export function createInput(canvas) {
       const ctrl = {
         leftFlipper: pointerLeft || keys.has('KeyZ') || keys.has('ArrowLeft') || keys.has('KeyA') || keys.has('ControlLeft'),
         rightFlipper: pointerRight || keys.has('Slash') || keys.has('ArrowRight') || keys.has('KeyD') || keys.has('ControlRight'),
+        upperFlipper: keys.has('KeyU') || keys.has('ShiftRight') || keys.has('BracketRight'),
         plungerHold: pointerPlunger || keys.has('Space') || keys.has('ArrowDown') || keys.has('KeyS'),
         nudgeX,
         nudgeY,

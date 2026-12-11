@@ -41,9 +41,10 @@ export const HEAT_OVERDRIVE_THRESHOLD = 0.70;
 export const HEAT_MAX = 1.0;
 export const HEAT_COOL_RATE = 0.018;
 
-export const BEST_SCORE_KEY = 'helios_foundry_3d_best_v4';
-export const HOF_STORAGE_KEY = 'helios_foundry_3d_hof_v4';
-export const WORKSHOP_STORAGE_KEY = 'helios_foundry_3d_workshop_v4';
+export const BEST_SCORE_KEY = 'helios_foundry_3d_best_v5';
+export const HOF_STORAGE_KEY = 'helios_foundry_3d_hof_v5';
+export const WORKSHOP_STORAGE_KEY = 'helios_foundry_3d_workshop_v5';
+export const BOSS_SHIELD_COUNT = 5;
 
 export const WORKSHOP_UPGRADES = [
   { id: 'coils', name: 'OVERCLOCKED COILS', desc: '+12% Flipper Snap & Shot Power', cost: 3, accent: '#ffbf44' },
@@ -72,9 +73,12 @@ export const SCORES = {
   skillShot: 35000,
   kickbackSave: 6000,
   postSave: 3500,
+  bossShield: 35000,
+  bossCoreHit: 50000,
+  bossKillJackpot: 250000,
 };
 
-// 5 Interactive 3D Cameras: 3 Arcade Views + 2 HUD-Free Cinematic Macro Views!
+// 5 Interactive 3D Cameras: 3 Arcade Views + HUD-Free 0.4x Replay Boss Macro + HUD-Free Upper Deck Macro!
 export const CAMERA_PRESETS = [
   {
     id: 'arcade',
@@ -104,21 +108,22 @@ export const CAMERA_PRESETS = [
     macro: false,
   },
   {
-    id: 'macro_flippers',
-    label: 'MACRO LOW',
-    subtitle: 'FLIPPER & CORE',
+    id: 'replay_boss',
+    label: 'REPLAY',
+    subtitle: '0.4X BOSS MACRO',
     fov: 41,
-    pos: [-2.4, 5.9, 17.5],
-    lookAt: [-0.20, 0.05, 4.6],
+    pos: [-3.3, 12.8, 18.2],
+    lookAt: [0.20, 0.00, 4.8],
     macro: true,
+    replay: true,
   },
   {
     id: 'macro_upper',
     label: 'MACRO TOP',
-    subtitle: 'TOYS & RAMPS',
-    fov: 40,
-    pos: [3.0, 7.6, 9.6],
-    lookAt: [-0.25, 1.35, -5.2],
+    subtitle: 'UPPER DECK & TOYS',
+    fov: 43,
+    pos: [3.2, 8.2, 10.6],
+    lookAt: [-0.05, 1.25, -4.4],
     macro: true,
   },
 ];

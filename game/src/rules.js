@@ -36,6 +36,8 @@ export function createRulesState() {
     orbitShots: 0,
     spinnerTicks: 0,
     jackpotsScored: 0,
+    bossShieldsBroken: 0,
+    bossKills: 0,
     lockLit: true,
     lockedBalls: 0,
     multiballActive: false,
@@ -75,7 +77,7 @@ export function computeMasteryRank(score) {
 }
 
 export function computeRunIngots(rules) {
-  return Math.max(2, Math.floor(rules.score / 250000) + rules.vaultBanks + rules.jackpotsScored * 2);
+  return Math.max(2, Math.floor(rules.score / 250000) + rules.vaultBanks + rules.jackpotsScored * 2 + (rules.bossKills || 0) * 3);
 }
 
 export function showDmdBanner(rules, title, subtitle = '', duration = 2.1, accent = 'gold') {
@@ -204,6 +206,54 @@ export function handleRampScore(state, ramp, addCallout) {
     showDmdBanner(rules, 'SKY-RAMP MASTER!', 'VAULT LOCK READY', 2.1, 'cyan');
   }
   return 'ramp';
+}
+
+export function handleBossShieldBreak(state, shieldIdx, addCallout) {
+  const rules = state.rules;
+  const boss = state.boss;
+  if (!boss || !boss.shields[shieldIdx]) return 0;
+  boss.shields[shieldIdx] = false;
+  boss.hp = boss.shields.filter(Boolean).length;
+  boss.hitFlash = 1.0;
+  rules.bossShieldsBroken += 1;
+  const pts = awardPoints(rules, SCORES.bossShield, true, 'vault');
+  addForgeHeatAndPot(rules, 24000, 0.12);
+  const rem = boss.hp;
+  if (rem === 0) {
+    showDmdBanner(rules, 'SHIELDS DOWN!', 'STRIKE TITAN CORE!', 2.4, 'orange');
+    if (addCallout) addCallout('ALL SHIELDS SHATTERED!', 'STRIKE TITAN CORE FOR +250K!', '#ff8a28');
+  } else {
+    showDmdBanner(rules, `SHIELD BROKEN! ${rem}/5`, `+${pts.toLocaleString()}`, 2.0, 'gold');
+    if (addCallout) addCallout('CRIT HIT · SHIELD BROKEN!', `TITAN HP ${rem}/5 · +${pts.toLocaleString()}`, '#ffe066');
+  }
+  return pts;
+}
+
+export function handleBossCoreStrike(state, addCallout) {
+  const rules = state.rules;
+  const boss = state.boss;
+  if (!boss) return { killed: false, pts: 0 };
+  boss.hitFlash = 1.0;
+  const rem = boss.shields.filter(Boolean).length;
+  if (rem <= 1) {
+    boss.shields.fill(false);
+    boss.hp = 0;
+    boss.kills += 1;
+    boss.respawnTimer = 8.5;
+    rules.bossKills += 1;
+    rules.jackpotsScored += 1;
+    rules.lockLit = true;
+    const pts = awardPoints(rules, SCORES.bossKillJackpot, true, 'jackpots');
+    addForgeHeatAndPot(rules, 60000, 0.22);
+    showDmdBanner(rules, 'TITAN DEFEATED!', `BOSS JACKPOT +${pts.toLocaleString()}`, 3.0, 'cyan');
+    if (addCallout) addCallout('SOLAR TITAN DEFEATED!', `BOSS KILL JACKPOT +${pts.toLocaleString()}`, '#38f6ff');
+    return { killed: true, pts };
+  }
+  const pts = awardPoints(rules, SCORES.bossCoreHit, true, 'vault');
+  addForgeHeatAndPot(rules, 18000, 0.10);
+  showDmdBanner(rules, 'TITAN CORE HIT!', `+${pts.toLocaleString()}`, 1.9, 'orange');
+  if (addCallout) addCallout('TITAN REACTOR HIT!', `+${pts.toLocaleString()}`, '#ff9438');
+  return { killed: false, pts };
 }
 
 export function handleVaultCaptureRules(state, spawnMultiballFn, addCallout) {

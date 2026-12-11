@@ -1,18 +1,6 @@
 [
-  {
-    "name": "1-cover-3d-arcade.jpg",
-    "query": "?shot=cover&seed=7"
-  },
-  {
-    "name": "2-overdrive-macro-flippers.jpg",
-    "query": "?shot=overdrive&seed=19"
-  },
-  {
-    "name": "3-multiball-macro-upper.jpg",
-    "query": "?shot=multiball&seed=31"
-  },
-  {
-    "name": "4-gameover-foundry-ledger.jpg",
-    "query": "?shot=gameover&seed=42"
-  }
+  { "file": "1-cover-3d-arcade.jpg", "url": "/?shot=cover&seed=777", "caption": "CAM 3D Full-Bleed Cathedral: Backbox+DMD, Upper Glass Gantry + 3rd Flipper, Solar Titan Boss + 5 Shields, Liquid Crucible Pour & HDR Bloom" },
+  { "file": "2-replay-boss-macro.jpg", "url": "/?shot=replay&seed=777", "caption": "HUD-FREE 0.4x Slow-Mo Instant Replay: 3rd Upper Flipper firing golden trajectory arc shattering Solar Titan Boss Shield (HP 2/5)" },
+  { "file": "3-multiball-upper-deck.jpg", "url": "/?shot=multiball&seed=777", "caption": "HUD-FREE Upper Deck & Liquid Crucible Macro: 3-Ball Multiball, Upper Glass Gantry + 3rd Flipper, 3-Ball Vault Tube & Layered Liquid Plasma Pour" },
+  { "file": "4-gameover-foundry-ledger.jpg", "url": "/?shot=gameover&seed=777", "caption": "Master 3-Column Foundry Ledger + Warm Ivory Medals + Interactive Workshop + 10-Zone Blueprint & B1-B3 Drain Map" }
 ]

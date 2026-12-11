@@ -199,11 +199,15 @@ function resolveBallToBall(a, b) {
 }
 
 export function stepSweptPhysics480(state, geom, controls, dt, cb) {
-  // 1. Update 3D mechanical flippers
+  // 1. Update 3D mechanical flippers (lower twin + 3rd Upper Glass Gantry mini-flipper)
   for (let i = 0; i < geom.flippers.length; i += 1) {
     const def = geom.flippers[i];
     const fl = state.flippers[i];
-    const pressed = !state.tilted && (def.side < 0 ? controls.leftFlipper : controls.rightFlipper);
+    const pressed = !state.tilted && (
+      def.isUpper
+        ? (controls.upperFlipper || controls.rightFlipper)
+        : def.side < 0 ? controls.leftFlipper : controls.rightFlipper
+    );
     const target = pressed ? def.activeAngle : def.restAngle;
     const prev = fl.angle;
     const diff = target - fl.angle;
@@ -386,9 +390,53 @@ export function stepSweptPhysics480(state, geom, controls, dt, cb) {
       }
     }
 
-    // Mechanical flippers
+    // Mechanical flippers (2 lower + 3rd upper mini-flipper on Upper Glass Gantry)
     for (let i = 0; i < geom.flippers.length; i += 1) {
       resolveSweptFlipper(ball, geom.flippers[i], state.flippers[i]);
+    }
+
+    // Pop-Up 3D Solar Titan Boss + 5 Orbiting Destructible Hexagonal Shield Plates!
+    if (state.boss && state.boss.active && state.boss.pop > 0.35 && !state.tilted && geom.boss) {
+      const bDef = geom.boss;
+      let hitShield = false;
+      for (let si = 0; si < bDef.shieldCount; si += 1) {
+        if (!state.boss.shields[si]) continue;
+        const ang = state.boss.shieldAngle + (si / bDef.shieldCount) * Math.PI * 2;
+        const sx = bDef.x + Math.cos(ang) * bDef.shieldOrbitR;
+        const sy = bDef.y + Math.sin(ang) * bDef.shieldOrbitR;
+        const dx = ball.x - sx;
+        const dy = ball.y - sy;
+        const minD = ball.r + bDef.shieldR;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < minD * minD && dSq > 1e-8) {
+          const d = Math.sqrt(dSq);
+          const nx = dx / d;
+          const ny = dy / d;
+          ball.x = sx + nx * (minD + 1.0);
+          ball.y = sy + ny * (minD + 1.0);
+          ball.vx = nx * 760 + (state.rng.next() - 0.5) * 40;
+          ball.vy = ny * 760 + (state.rng.next() - 0.5) * 40;
+          if (cb.onBossShieldHit) cb.onBossShieldHit(si, sx, sy, ball);
+          hitShield = true;
+          break;
+        }
+      }
+      if (!hitShield) {
+        const dx = ball.x - bDef.x;
+        const dy = ball.y - bDef.y;
+        const minD = ball.r + bDef.coreR;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < minD * minD && dSq > 1e-8) {
+          const d = Math.sqrt(dSq);
+          const nx = dx / d;
+          const ny = dy / d;
+          ball.x = bDef.x + nx * (minD + 1.2);
+          ball.y = bDef.y + ny * (minD + 1.2);
+          ball.vx = nx * 820;
+          ball.vy = ny * 820;
+          if (cb.onBossCoreHit) cb.onBossCoreHit(bDef.x, bDef.y, ball);
+        }
+      }
     }
 
     // Center Pop-Up "Heat Shield" Drain Post (physical elastic blocker when raised!)

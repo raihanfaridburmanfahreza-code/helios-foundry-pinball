@@ -152,45 +152,56 @@ export function createPlayfieldTexture() {
   const sx = w / TABLE_WIDTH;
   const sy = h / TABLE_HEIGHT;
 
-  // Deep obsidian-steel lacquered Art-Deco foundry mural base
+  // Deep obsidian-steel lacquered Art-Deco foundry mural base (rich jewel contrast, zero flat grey!)
   const bg = ctx.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, '#02040a');
-  bg.addColorStop(0.36, '#050a18');
-  bg.addColorStop(0.74, '#040814');
-  bg.addColorStop(1, '#010206');
+  bg.addColorStop(0.32, '#060c1d');
+  bg.addColorStop(0.68, '#040918');
+  bg.addColorStop(1, '#010308');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Riveted brushed-steel floor panel grid lines
-  ctx.strokeStyle = 'rgba(255, 206, 110, 0.045)';
-  ctx.lineWidth = 2;
+  // Ornate gilded Art-Deco geometric brass floor plates & diagonal diamond engraving
+  ctx.strokeStyle = 'rgba(255, 198, 92, 0.085)';
+  ctx.lineWidth = 2.2;
   for (let x = 32; x < w; x += 64) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, h);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
   }
-  for (let y = 64; y < h; y += 110) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
+  for (let y = 64; y < h; y += 96) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255, 186, 66, 0.11)';
+  ctx.lineWidth = 2;
+  for (let d = -h; d < w + h; d += 128) {
+    ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + h * 0.6, h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(d + h * 0.6, 0); ctx.lineTo(d, h); ctx.stroke();
   }
 
   // Radiant Art-Deco Solar Foundry geometric sunburst & gilded mechanical gear filigree
   const cx = PLAYFIELD_CENTER_X * sx;
   const cy = 505 * sy;
   ctx.save();
-  for (let i = 0; i < 32; i += 1) {
-    const a0 = (i / 32) * Math.PI * 2;
-    const a1 = ((i + 0.34) / 32) * Math.PI * 2;
+  for (let i = 0; i < 36; i += 1) {
+    const a0 = (i / 36) * Math.PI * 2;
+    const a1 = ((i + 0.36) / 36) * Math.PI * 2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(a0) * 580, cy + Math.sin(a0) * 580);
-    ctx.lineTo(cx + Math.cos(a1) * 580, cy + Math.sin(a1) * 580);
+    ctx.lineTo(cx + Math.cos(a0) * 640, cy + Math.sin(a0) * 640);
+    ctx.lineTo(cx + Math.cos(a1) * 640, cy + Math.sin(a1) * 640);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 178, 44, 0.16)' : 'rgba(20, 224, 240, 0.08)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 182, 48, 0.22)' : 'rgba(22, 232, 248, 0.11)';
     ctx.fill();
+  }
+
+  // Glowing golden inlaid Art-Deco sunburst trim lines & stepped corner chevrons
+  ctx.strokeStyle = 'rgba(255, 210, 96, 0.42)';
+  ctx.lineWidth = 2.6;
+  for (let i = 0; i < 18; i += 1) {
+    const a = (i / 18) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 140, cy + Math.sin(a) * 140);
+    ctx.lineTo(cx + Math.cos(a) * 460, cy + Math.sin(a) * 460);
+    ctx.stroke();
   }
 
   // Stepped Art-Deco brass framing rails & concentric astrolabe arcs
@@ -205,16 +216,18 @@ export function createPlayfieldTexture() {
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
-    ctx.lineWidth = idx === 1 ? 6 : 3.2;
-    ctx.strokeStyle = idx % 2 === 0 ? 'rgba(255, 206, 82, 0.82)' : 'rgba(34, 238, 248, 0.56)';
+    ctx.lineWidth = idx === 1 ? 6.5 : 3.6;
+    ctx.strokeStyle = idx % 2 === 0 ? 'rgba(255, 212, 92, 0.88)' : 'rgba(34, 242, 252, 0.66)';
     ctx.stroke();
   });
 
   // Recessed Glowing Molten Lava Floor Grates (signature industrial Foundry craft!)
-  drawMoltenGrate(ctx, 146 * sx, 686 * sy, 108, 36, 0.42);
-  drawMoltenGrate(ctx, 344 * sx, 686 * sy, 108, 36, -0.42);
-  drawMoltenGrate(ctx, PLAYFIELD_CENTER_X * sx, 198 * sy, 132, 34, 0);
-  drawMoltenGrate(ctx, PLAYFIELD_CENTER_X * sx, 694 * sy, 128, 30, 0);
+  drawMoltenGrate(ctx, 146 * sx, 686 * sy, 114, 38, 0.42);
+  drawMoltenGrate(ctx, 344 * sx, 686 * sy, 114, 38, -0.42);
+  drawMoltenGrate(ctx, 108 * sx, 560 * sy, 92, 28, 0.24);
+  drawMoltenGrate(ctx, 382 * sx, 560 * sy, 92, 28, -0.24);
+  drawMoltenGrate(ctx, PLAYFIELD_CENTER_X * sx, 198 * sy, 146, 36, 0);
+  drawMoltenGrate(ctx, PLAYFIELD_CENTER_X * sx, 694 * sy, 134, 32, 0);
 
   // Blazing Molten Crucible Pit beneath the 3D Multi-Ring Brass Solar Astrolabe Core
   const corePit = ctx.createRadialGradient(cx, cy, 12, cx, cy, 126);
@@ -265,13 +278,13 @@ export function createPlayfieldTexture() {
   drawBakedChevron(ctx, 28 * sx, 706 * sy, -Math.PI * 0.5, 17, '#2cf4ff');
   drawBakedChevron(ctx, 114 * sx, 258 * sy, -Math.PI * 0.5, 18, '#ffe066');
 
-  // Crisp Art-Deco floor stencils (keep drain zone clean behind MAG-POST — zero split text!)
+  // Crisp Art-Deco floor stencils (VAULT BANK shifted right to x=168 -> ZERO overlap with SPIRAL ramp sign!)
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = `900 18px ${UI_FONT}`;
   ctx.fillStyle = '#ffe08a';
-  ctx.fillText('VAULT BANK', 114 * sx, 286 * sy);
-  ctx.fillText('ASTROLABE CORE', cx, 594 * sy);
+  ctx.fillText('VAULT BANK', 168 * sx, 294 * sy);
+  ctx.fillText('SOLAR TITAN CORE', cx, 596 * sy);
 
   // Shooter lane & deep drain channel
   ctx.fillStyle = 'rgba(2, 4, 10, 0.88)';
@@ -488,9 +501,9 @@ export function createBackglassTexture() {
   ctx.fillStyle = txtGrad;
   ctx.fillText('HELIOS FOUNDRY', 512, 152);
 
-  ctx.font = `900 34px ${UI_FONT}`;
+  ctx.font = `900 32px ${UI_FONT}`;
   ctx.fillStyle = '#7afff4';
-  ctx.fillText('SOLAR REACTOR 3D WIDEBODY', 512, 258);
+  ctx.fillText('SOLAR TITAN · 3-FLIPPER CATHEDRAL', 512, 258);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -735,6 +748,85 @@ export function createLiveDmdTexture() {
     ctx.fillRect(14, 114, 484, 2);
     drawDots(`BALL ${state.ballNumber}/${state.ballsTotal}`, 120, 121, 2.7, mode.dmdPrimary, mode.dmdPrimary);
     drawDots(`MULT ${mult}X`, 392, 121, 2.7, mode.dmdBright, mode.dmdPrimary);
+    texture.needsUpdate = true;
+  }
+
+  return { texture, update };
+}
+
+export function createGantrySignTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#040915';
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.strokeStyle = '#38f6ff';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, 248, 56);
+  ctx.strokeStyle = '#ffca48';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(10, 10, 236, 44);
+  ctx.font = `900 30px ${UI_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffe894';
+  ctx.fillText('3RD FLIPPER', 128, 33);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createBossHpTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 120;
+  const ctx = canvas.getContext('2d');
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  let lastKey = '';
+
+  function update(boss, modeId) {
+    const hp = boss ? boss.hp : 5;
+    const maxHp = boss ? boss.maxHp : 5;
+    const key = `${hp}_${maxHp}_${modeId}`;
+    if (key === lastKey) return;
+    lastKey = key;
+
+    ctx.clearRect(0, 0, 512, 120);
+    ctx.fillStyle = '#040710';
+    ctx.strokeStyle = modeId === 'multiball' ? '#38f6ff' : modeId === 'overdrive' ? '#ff6a24' : '#ffca44';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(6, 6, 500, 108, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = `900 28px ${UI_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff0a8';
+    ctx.fillText('SOLAR TITAN BOSS', 24, 36);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = hp <= 2 ? '#ff6a28' : '#58ffff';
+    ctx.fillText(`HP ${hp}/${maxHp}`, 488, 36);
+
+    // 5 High-Contrast Segmented Shield Cells over Deep Obsidian Backing
+    const cellW = 84;
+    const gap = 10;
+    const startX = 24;
+    for (let i = 0; i < maxHp; i += 1) {
+      const cx = startX + i * (cellW + gap);
+      const alive = i < hp;
+      ctx.fillStyle = alive ? (hp <= 2 ? '#ff5418' : modeId === 'multiball' ? '#2ef6ff' : '#ffc238') : '#162038';
+      ctx.strokeStyle = alive ? '#ffffff' : '#52688e';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.roundRect(cx, 62, cellW, 34, 6);
+      ctx.fill();
+      ctx.stroke();
+    }
     texture.needsUpdate = true;
   }
 

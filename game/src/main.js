@@ -1,14 +1,17 @@
-// HELIOS FOUNDRY 3D — True WebGL Widebody Pinball entry point & main loop.
+// HELIOS FOUNDRY: SOLAR TITAN — 3-Flipper Cathedral Edition (True WebGL2 3D Pinball).
 // Static imports are intentionally ordered so the make.fun dossier captures every core
-// physics, geometry, risk-reward rule, Web Audio, 3D lighting, 3D scene, and HUD module whole.
+// physics, geometry, Boss, 0.4x Replay, custom HDR Bloom, Web Audio, lighting, and HUD module whole.
 
 import { BEST_SCORE_KEY, FRAME_STEP, HOF_STORAGE_KEY, WORKSHOP_STORAGE_KEY } from './config.js';
 import { createRandom } from './random.js';
 import './tableGeometry.js';
 import './physics480.js';
 import './rules.js';
+import './replay.js';
+import './bloom3d.js';
 import { createAudioEngine } from './audio.js';
 import { createWorld, EVENT_BALL_LOST, EVENT_GAME_OVER, EVENT_MULTIBALL } from './world.js';
+import './lighting3d.js';
 import { createHudRenderer } from './hudRenderer.js';
 import { createScene3D } from './scene3d.js';
 import {
@@ -18,6 +21,7 @@ import {
   ACTION_MUTE,
   ACTION_PAUSE,
   ACTION_POST,
+  ACTION_REPLAY,
   ACTION_RESTART,
   ACTION_RULES,
   createInput,
@@ -110,8 +114,9 @@ function runScreenshotMode(name) {
   const staged = stageShot(name, world);
   let painted = 0;
   function paint() {
-    scene3d.render(world.state, FRAME_STEP, true);
-    hudRenderer.draw(world.state, staged.screen, { audioMuted: false });
+    const rState = world.getRenderState();
+    scene3d.render(rState, FRAME_STEP, true);
+    hudRenderer.draw(rState, staged.screen, { audioMuted: false });
     painted += 1;
     if (painted < 2) requestAnimationFrame(paint);
     else window.__shotReady = true;
@@ -160,9 +165,13 @@ function runInteractiveGame() {
     else if (id === 'toggle_rules') showRules = !showRules;
     else if (id === 'toggle_post' && screen === 'play') {
       if (world.triggerCenterPost()) announce('Center Heat Shield Post activated.');
+    } else if (id === 'toggle_replay' && screen === 'play') {
+      const on = world.toggleReplay();
+      announce(on ? '0.4x Slow-Mo Instant Replay active.' : 'Returned to live play.');
     } else if (id === 'quick_launch' && screen === 'play') {
       world.triggerQuickLaunch();
     } else if (id === 'cycle_camera') {
+      if (world.isReplaying()) world.stopReplay();
       const cam = world.cycleCamera();
       announce(`Camera switched to ${cam.label}.`);
     } else if (id === 'bank_pot' && screen === 'play') {
@@ -180,8 +189,12 @@ function runInteractiveGame() {
   function processInputs() {
     const actions = input.takeActions();
     if (actions & ACTION_MUTE) audio.toggleMute();
-    if (actions & ACTION_CAMERA) world.cycleCamera();
+    if (actions & ACTION_CAMERA) {
+      if (world.isReplaying()) world.stopReplay();
+      world.cycleCamera();
+    }
     if (actions & ACTION_RULES) showRules = !showRules;
+    if (actions & ACTION_REPLAY && screen === 'play') world.toggleReplay();
     if (actions & ACTION_POST && screen === 'play') world.triggerCenterPost();
     if (actions & ACTION_BANK && screen === 'play') world.triggerManualBank();
     if (actions & ACTION_RESTART && screen !== 'title') {
@@ -189,12 +202,14 @@ function runInteractiveGame() {
       startNewGame();
     }
     if (actions & ACTION_CONFIRM) {
-      if (showRules) showRules = false;
+      if (world.isReplaying()) world.stopReplay();
+      else if (showRules) showRules = false;
       else if (screen === 'title' || screen === 'gameover') startNewGame();
       else if (screen === 'paused') screen = 'play';
     }
     if (actions & ACTION_PAUSE) {
-      if (showRules) showRules = false;
+      if (world.isReplaying()) world.stopReplay();
+      else if (showRules) showRules = false;
       else if (screen === 'play') screen = 'paused';
       else if (screen === 'paused') screen = 'play';
     }
@@ -209,13 +224,15 @@ function runInteractiveGame() {
 
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min((now - lastTs) / 1000, MAX_FRAME_DELTA);
+    const dt = Math.max(0, Math.min((now - lastTs) / 1000, MAX_FRAME_DELTA));
     lastTs = now;
 
     processInputs();
 
     if (screen === 'title') {
       world.state.time += dt;
+    } else if (screen === 'play' && world.isReplaying()) {
+      world.stepReplay(dt);
     } else if (screen === 'play') {
       accumulator += dt;
       const controls = input.readControls();
@@ -246,8 +263,9 @@ function runInteractiveGame() {
       accumulator = 0;
     }
 
-    scene3d.render(world.state, dt, false);
-    const buttons = hudRenderer.draw(world.state, screen, {
+    const renderState = world.getRenderState();
+    scene3d.render(renderState, dt, false);
+    const buttons = hudRenderer.draw(renderState, screen, {
       hover: input.getHover(),
       audioMuted: audio.isMuted(),
       showRules,
@@ -269,6 +287,10 @@ function runInteractiveGame() {
       heat: world.state.rules.heat,
       ballNumber: world.state.ballNumber,
       activeBalls: world.state.balls.filter((b) => b.active).length,
+      flipperCount: world.state.flippers.length,
+      bossHp: world.state.boss.hp,
+      bossShields: world.state.boss.shields.filter(Boolean).length,
+      replaying: world.isReplaying(),
       centerPostActive: world.state.centerPost.active,
       tiltWarnings: world.state.rules.tiltWarnings,
     }),

@@ -66,6 +66,15 @@ export function createLightingRig(scene, playfieldGroup, toWorldFn, geometry) {
   vaultTubeLight.position.copy(toWorldFn(122, 178, 52));
   playfieldGroup.add(vaultTubeLight);
 
+  // V5 Elevated Upper Glass Gantry + 3rd Upper Flipper & Solar Titan Boss Reactor Lights!
+  const gantryLight = new THREE.PointLight(0x2cf6ff, 13.5, 10.5, 1.4);
+  gantryLight.position.copy(toWorldFn(406, 428, 56));
+  playfieldGroup.add(gantryLight);
+
+  const bossLight = new THREE.PointLight(0xff841c, 15.0, 14.0, 1.35);
+  bossLight.position.copy(toWorldFn(PLAYFIELD_CENTER_X, 505, 76));
+  playfieldGroup.add(bossLight);
+
   // Center MAG-POST Cyan Shield Light
   const postLight = new THREE.PointLight(0x00f4ff, 8.5, 8.0, 1.5);
   postLight.position.copy(toWorldFn(geometry.centerPost.x, geometry.centerPost.y, 22));
@@ -149,6 +158,12 @@ export function createLightingRig(scene, playfieldGroup, toWorldFn, geometry) {
     crucibleLight.intensity = (12 + (state.crucibleTilt ?? 0) * 18) * pulse;
     vaultTubeLight.color.setHex(state.lightingMode === 'multiball' ? 0xff4ae0 : 0x42f8ff);
     vaultTubeLight.intensity = 12 * pulse;
+    gantryLight.color.setHex(state.lightingMode === 'overdrive' ? 0xffa832 : 0x2cf6ff);
+    gantryLight.intensity = 13.5 * pulse;
+    const bossPop = state.boss ? state.boss.pop : 0.7;
+    const bossFlash = state.boss ? state.boss.hitFlash : 0;
+    bossLight.color.setHex(state.lightingMode === 'multiball' ? 0x38f6ff : state.lightingMode === 'overdrive' ? 0xff4808 : 0xffa428);
+    bossLight.intensity = bossPop * (13.0 + bossFlash * 22.0) * pulse;
 
     postLight.intensity = state.centerPost ? state.centerPost.raised * (8.5 + state.centerPost.flash * 10) : 0;
 

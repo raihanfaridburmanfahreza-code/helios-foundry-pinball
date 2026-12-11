@@ -5,6 +5,7 @@ import {
   BALL_RADIUS,
   BALL_SAVE_DURATION,
   BALLS_PER_GAME,
+  BOSS_SHIELD_COUNT,
   CAMERA_PRESETS,
   LIGHTING_MODES,
   NUDGE_COOLDOWN,
@@ -27,6 +28,8 @@ import {
   computeRunIngots,
   createRulesState,
   getActiveLightingMode,
+  handleBossCoreStrike,
+  handleBossShieldBreak,
   handleBumperScore,
   handleRampScore,
   handleVaultCaptureRules,
@@ -34,6 +37,7 @@ import {
   showDmdBanner,
   stepRulesTimers,
 } from './rules.js';
+import { createReplayEngine } from './replay.js';
 
 export const EVENT_NONE = 0;
 export const EVENT_SCORE = 1;
@@ -66,6 +70,9 @@ function createBall(x, y, vx = 0, vy = 0, inShooter = true) {
 
 export function createWorld(rng, audio) {
   const geometry = buildTableGeometry();
+  const replay = createReplayEngine();
+  let replaySnap = null;
+  let savedCamIndex = 0;
 
   const state = {
     geometry,
@@ -96,6 +103,20 @@ export function createWorld(rng, audio) {
     astrolabeOpen: 0.15,
     crucibleTilt: 0,
     cruciblePourTimer: 0,
+    boss: {
+      active: true,
+      pop: 0.78,
+      hp: BOSS_SHIELD_COUNT,
+      maxHp: BOSS_SHIELD_COUNT,
+      shields: Array.from({ length: BOSS_SHIELD_COUNT }, () => true),
+      shieldAngle: 0.25,
+      hitFlash: 0,
+      kills: 0,
+      respawnTimer: 0,
+    },
+    drainPoints: [],
+    replayStatus: { active: false, frame: 0, total: 240, speed: 0.4, impact: null },
+    replayArc: [],
     kickbackLit: true,
     kickbackFlash: 0,
     ballSaveTimer: 0,
@@ -276,6 +297,22 @@ export function createWorld(rng, audio) {
     state.astrolabeOpen = 0.18;
     state.crucibleTilt = 0;
     state.cruciblePourTimer = 0;
+    state.boss = {
+      active: true,
+      pop: 0.78,
+      hp: BOSS_SHIELD_COUNT,
+      maxHp: BOSS_SHIELD_COUNT,
+      shields: Array.from({ length: BOSS_SHIELD_COUNT }, () => true),
+      shieldAngle: 0.25,
+      hitFlash: 0,
+      kills: 0,
+      respawnTimer: 0,
+    };
+    state.drainPoints = [];
+    replay.clear();
+    replaySnap = null;
+    state.replayStatus = replay.getStatus();
+    state.replayArc = [];
     state.runIngotsEarned = 0;
     state.kickbackLit = true;
     state.kickbackFlash = 0;
@@ -360,6 +397,11 @@ export function createWorld(rng, audio) {
       }
       state.flippers[0].prevPressed = controls.leftFlipper;
       state.flippers[1].prevPressed = controls.rightFlipper;
+      if (state.flippers[2]) {
+        const upHeld = Boolean(controls.upperFlipper || controls.rightFlipper);
+        if (upHeld && !state.flippers[2].prevPressed && !controls.rightFlipper) audio.playFlipper(true);
+        state.flippers[2].prevPressed = upHeld;
+      }
     }
 
     if (controls.nudgeX !== 0 || controls.nudgeY !== 0) applyNudge(controls.nudgeX, controls.nudgeY);
@@ -480,6 +522,29 @@ export function createWorld(rng, audio) {
         audio.playSlingshot();
         events |= EVENT_SCORE;
       },
+      onBossShieldHit(shieldIdx, sx, sy) {
+        handleBossShieldBreak(state, shieldIdx, addCallout);
+        addRing(sx, sy, 28, 0xffe066, 118, 0.48);
+        addSparks(sx, sy, 32, 0xffd244, 24);
+        addShake(0.28);
+        replay.markImpact(sx, sy, 32, 'CRIT HIT · SHIELD BROKEN!', '#ffe066');
+        audio.playBumper(state.rules.bossShieldsBroken + 4);
+        events |= EVENT_SCORE;
+      },
+      onBossCoreHit(bx, by) {
+        const res = handleBossCoreStrike(state, addCallout);
+        addRing(bx, by, 34, res.killed ? 0x38f6ff : 0xff6e24, res.killed ? 175 : 126, 0.56);
+        addSparks(bx, by, 38, res.killed ? 0x38f6ff : 0xff8c28, res.killed ? 34 : 22);
+        addShake(res.killed ? 0.42 : 0.28);
+        replay.markImpact(bx, by, 38, res.killed ? 'TITAN DEFEATED! +250K' : 'TITAN CORE CRIT!', res.killed ? '#38f6ff' : '#ff8c28');
+        if (res.killed) {
+          state.cruciblePourTimer = 3.0;
+          audio.playJackpot();
+        } else {
+          audio.playVaultBank();
+        }
+        events |= EVENT_SCORE;
+      },
       onSpinnerPulse(sx, sy) {
         state.rules.spinnerTicks += 1;
         awardPoints(state.rules, SCORES.spinnerTurn, true);
@@ -544,7 +609,7 @@ export function createWorld(rng, audio) {
         addSparks(kx, ky, 10, 0x2cf2ff, 14);
         audio.playSlingshot();
       },
-      onBallDrain() {
+      onBallDrain(ball) {
         const remaining = state.balls.filter((b) => b.active).length;
         if (state.ballSaveTimer > 0 && !state.tilted) {
           const saved = createBall(geometry.lockVault.x, geometry.lockVault.y, 185, 480, false);
@@ -554,6 +619,16 @@ export function createWorld(rng, audio) {
           addRing(geometry.ballSaveInsert.x, geometry.ballSaveInsert.y, 6, 0xff4c3b, 92, 0.44);
           audio.playDrain(true);
           return;
+        }
+        if (ball) {
+          const prev = ball.trail[5] || ball.trail[ball.trail.length - 1] || { x: ball.x, y: ball.y - 110 };
+          state.drainPoints.push({
+            ball: state.ballNumber,
+            x: Math.max(24, Math.min(470, ball.x)),
+            y: Math.min(874, ball.y),
+            prevX: Math.max(24, Math.min(470, prev.x)),
+            prevY: Math.max(580, Math.min(820, prev.y)),
+          });
         }
         if (remaining > 0) {
           if (remaining === 1 && state.rules.multiballActive) {
@@ -611,9 +686,25 @@ export function createWorld(rng, audio) {
     stepRulesTimers(state, dt);
     state.lightingMode = getActiveLightingMode(state.rules);
 
-    // Animate 3D Solar Astrolabe Iris Petals & Tilting Molten Foundry Crucible Automaton!
-    const targetOpen = state.rules.multiballActive ? 1.0 : state.rules.overdriveActive ? 0.92 : state.rules.lockLit ? 0.45 : 0.14;
+    // Animate 3D Solar Astrolabe Iris Petals, Pop-Up Solar Titan Boss & Tilting Molten Crucible!
+    const targetOpen = state.rules.multiballActive ? 1.0 : state.rules.overdriveActive ? 0.94 : state.boss.pop > 0.4 ? 0.72 : 0.25;
     state.astrolabeOpen += (targetOpen - state.astrolabeOpen) * Math.min(1, dt * 4.5);
+
+    const boss = state.boss;
+    boss.hitFlash = Math.max(0, boss.hitFlash - dt * 3.8);
+    if (boss.respawnTimer > 0) {
+      boss.respawnTimer = Math.max(0, boss.respawnTimer - dt);
+      boss.pop += (0.0 - boss.pop) * Math.min(1, dt * 5.0);
+      if (boss.respawnTimer === 0) {
+        boss.shields.fill(true);
+        boss.hp = boss.maxHp;
+        boss.active = true;
+      }
+    } else {
+      const targetPop = state.rules.overdriveActive || state.rules.multiballActive ? 1.0 : 0.78;
+      boss.pop += (targetPop - boss.pop) * Math.min(1, dt * 4.0);
+      boss.shieldAngle += dt * (1.15 + state.rules.heat * 1.45 + (state.rules.multiballActive ? 0.9 : 0));
+    }
 
     if (state.cruciblePourTimer > 0) state.cruciblePourTimer = Math.max(0, state.cruciblePourTimer - dt);
     const pouring = state.cruciblePourTimer > 0 || state.rules.overdriveActive || state.rules.multiballActive;
@@ -659,13 +750,78 @@ export function createWorld(rng, audio) {
       state.isNewBest = true;
     }
 
+    replay.record(state);
+    state.replayStatus = replay.getStatus();
     return events;
+  }
+
+  function toggleReplay() {
+    if (replay.isPlaying()) {
+      replay.stop();
+      replaySnap = null;
+      state.cameraIndex = savedCamIndex;
+      state.replayStatus = replay.getStatus();
+      state.replayArc = [];
+      return false;
+    }
+    if (!replay.start()) return false;
+    savedCamIndex = state.cameraIndex;
+    state.cameraIndex = 3; // Cinematic 0.4x Boss Replay Camera!
+    replaySnap = replay.stepPlayback(0);
+    state.replayStatus = replay.getStatus();
+    state.replayArc = replay.getArcPoints();
+    return true;
+  }
+
+  function stopReplay() {
+    if (!replay.isPlaying()) return;
+    replay.stop();
+    replaySnap = null;
+    state.cameraIndex = savedCamIndex;
+    state.replayStatus = replay.getStatus();
+    state.replayArc = [];
+  }
+
+  function stepReplay(dt) {
+    if (!replay.isPlaying()) return;
+    replaySnap = replay.stepPlayback(dt);
+    state.replayStatus = replay.getStatus();
+    state.replayArc = replay.getArcPoints();
+  }
+
+  function getRenderState() {
+    if (!replay.isPlaying()) return state;
+    const st = replay.getStatus();
+    const arc = replay.getArcPoints();
+    if (!replaySnap) {
+      return { ...state, replayStatus: st, replayArc: arc };
+    }
+    return {
+      ...state,
+      time: replaySnap.time,
+      lightingMode: replaySnap.lightingMode,
+      crucibleTilt: replaySnap.crucibleTilt,
+      astrolabeOpen: replaySnap.astrolabeOpen,
+      flippers: replaySnap.flippers,
+      balls: replaySnap.balls,
+      boss: replaySnap.boss ? { ...state.boss, ...replaySnap.boss } : state.boss,
+      bumperFlashes: replaySnap.bumperFlashes,
+      rampFlashes: replaySnap.rampFlashes,
+      replayStatus: st,
+      replayArc: arc,
+    };
   }
 
   return {
     state,
+    replay,
     reset,
     step,
+    toggleReplay,
+    stopReplay,
+    stepReplay,
+    isReplaying: () => replay.isPlaying(),
+    getRenderState,
     cycleCamera,
     triggerManualBank,
     triggerCenterPost,

@@ -236,7 +236,25 @@ export function buildTableGeometry() {
       upSpeed: 31.0,
       downSpeed: 18.0,
     },
+    {
+      id: 'upper_right',
+      side: 1,
+      isUpper: true,
+      pivotX: 424,
+      pivotY: 434,
+      length: 58,
+      baseRadius: 10.5,
+      tipRadius: 6.0,
+      restAngle: Math.PI - 0.50,
+      activeAngle: Math.PI + 0.42,
+      upSpeed: 34.0,
+      downSpeed: 20.0,
+    },
   ];
+
+  // Elevated Upper Glass Gantry Deck hosting the 3rd Upper Mini-Flipper + Pop-Up Solar Titan Boss
+  const upperGantry = { minX: 342, maxX: 448, minY: 374, maxY: 486, z: 22 };
+  const boss = { x: PLAYFIELD_CENTER_X, y: 505, coreR: 32, shieldOrbitR: 58, shieldR: 16, shieldCount: 5 };
 
   const centerPost = { x: PLAYFIELD_CENTER_X, y: 822, r: 12.5 };
   const kickback = { x: 28, y: 716, radius: 17, launchVy: -1100 };
@@ -260,6 +278,8 @@ export function buildTableGeometry() {
     lockVault,
     ramps,
     flippers,
+    upperGantry,
+    boss,
     centerPost,
     kickback,
     plunger,
