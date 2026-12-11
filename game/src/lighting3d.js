@@ -1,6 +1,6 @@
-// Dynamic 3D scene lighting controller: high-contrast directional GI, turbine bumper pools,
-// shoulder plasma sconces, Solar Reactor Core + MAG-POST glow, under-apron spotlight,
-// flanking Tesla Arc Pylon pools, and dramatic Classic / Overdrive / Multiball lighting shifts.
+// Dynamic 3D scene lighting controller: high-contrast directional GI, Tesla-coil bumper pools,
+// Crucible Automaton molten pour light, Astrolabe Iris plasma pit light, MAG-POST glow,
+// under-apron spotlight, grounded Cathedral uplights, and dramatic 3-mode HDR lighting shifts.
 
 import * as THREE from '../vendor/three.min.js';
 import { LIGHTING_MODES, PLAYFIELD_CENTER_X } from './config.js';
@@ -8,7 +8,7 @@ import { LIGHTING_MODES, PLAYFIELD_CENTER_X } from './config.js';
 export function createLightingRig(scene, playfieldGroup, toWorldFn, geometry) {
   const init = LIGHTING_MODES.classic;
   scene.background = new THREE.Color(init.bgHex);
-  scene.fog = new THREE.FogExp2(init.fogHex, 0.0155);
+  scene.fog = new THREE.FogExp2(init.fogHex, 0.015);
 
   const hemi = new THREE.HemisphereLight(init.hemiSky, init.hemiGround, init.hemiInt);
   scene.add(hemi);
@@ -30,41 +30,48 @@ export function createLightingRig(scene, playfieldGroup, toWorldFn, geometry) {
   rimLight.position.set(-14, 12, -10);
   scene.add(rimLight);
 
-  // Warm GI deck light + intense crimson-amber under-apron spotlight + left drop-target glow
   const deckLight = new THREE.PointLight(init.accentColor, init.accentInt * 9.5, 30, 1.45);
   deckLight.position.set(0, 6.4, 1.5);
   playfieldGroup.add(deckLight);
 
-  const apronSpot = new THREE.PointLight(0xff6a22, 16.5, 13.5, 1.55);
-  const apPos = toWorldFn(PLAYFIELD_CENTER_X, 790, 72);
-  apronSpot.position.copy(apPos);
+  // Warm crimson-amber spotlight illuminating Brass Flippers, Piston Slings & Molten Grates!
+  const apronSpot = new THREE.PointLight(0xff6a22, 18.5, 14.5, 1.5);
+  apronSpot.position.copy(toWorldFn(PLAYFIELD_CENTER_X, 790, 74));
   playfieldGroup.add(apronSpot);
 
-  const dropGlowLight = new THREE.PointLight(0xff4218, 8.5, 9.5, 1.6);
+  const dropGlowLight = new THREE.PointLight(0xff4218, 9.0, 9.5, 1.6);
   dropGlowLight.position.copy(toWorldFn(66, 495, 28));
   playfieldGroup.add(dropGlowLight);
 
-  // 3 Real-Time Chrome Turbine Pop Bumper PointLights
+  // 3 Sculpted Tesla-Coil Bumper PointLights
   const bumperLights = geometry.bumpers.map((b, i) => {
-    const pos = toWorldFn(b.x, b.y, 26);
-    const light = new THREE.PointLight(init.bumperColors[i], 8.0, 12.0, 1.4);
+    const pos = toWorldFn(b.x, b.y, 28);
+    const light = new THREE.PointLight(init.bumperColors[i], 8.5, 12.5, 1.4);
     light.position.set(pos.x, pos.y + 0.55, pos.z);
     playfieldGroup.add(light);
     return light;
   });
 
-  // Rotating Solar Reactor Core centerpiece light + Center MAG-POST cyan shield light
-  const corePos = toWorldFn(PLAYFIELD_CENTER_X, 505, 26);
-  const coreLight = new THREE.PointLight(init.accentColor, 8.5, 11.5, 1.4);
-  coreLight.position.copy(corePos);
+  // Astrolabe Molten Crucible Pit Light (intensifies as the 8 brass iris petals open!)
+  const coreLight = new THREE.PointLight(0xff8418, 10.5, 12.5, 1.35);
+  coreLight.position.copy(toWorldFn(PLAYFIELD_CENTER_X, 505, 30));
   playfieldGroup.add(coreLight);
 
-  const cpPos = toWorldFn(geometry.centerPost.x, geometry.centerPost.y, 22);
-  const postLight = new THREE.PointLight(0x00f4ff, 7.5, 7.5, 1.5);
-  postLight.position.copy(cpPos);
+  // Upper-Deck Tilting Molten Foundry Crucible Spotlight + Glass Vault Lock Tube Internal Light
+  const crucibleLight = new THREE.PointLight(0xffa024, 14.0, 12.5, 1.4);
+  crucibleLight.position.copy(toWorldFn(PLAYFIELD_CENTER_X, 92, 46));
+  playfieldGroup.add(crucibleLight);
+
+  const vaultTubeLight = new THREE.PointLight(0x4cf8ff, 12.0, 9.5, 1.4);
+  vaultTubeLight.position.copy(toWorldFn(122, 178, 52));
+  playfieldGroup.add(vaultTubeLight);
+
+  // Center MAG-POST Cyan Shield Light
+  const postLight = new THREE.PointLight(0x00f4ff, 8.5, 8.0, 1.5);
+  postLight.position.copy(toWorldFn(geometry.centerPost.x, geometry.centerPost.y, 22));
   playfieldGroup.add(postLight);
 
-  // Twin Shoulder Plasma Sconce PointLights illuminating backbox, Gyro Crown & upper rails
+  // Twin Shoulder Sconces + Grounded Cathedral Pillar Uplights
   const sconceLights = [-1, 1].map((side) => {
     const lt = new THREE.PointLight(init.sconceColor, 18, 22, 1.35);
     lt.position.set(side * 9.8, 3.8, -10.8);
@@ -72,16 +79,14 @@ export function createLightingRig(scene, playfieldGroup, toWorldFn, geometry) {
     return lt;
   });
 
-  // Tight radial floor pools beneath the dark Art-Deco lanterns (keeps floor deep obsidian!)
-  const pylonFloorLights = [-1, 1].map((side) => {
-    const lt = new THREE.PointLight(init.sconceColor, 14, 11.5, 1.9);
-    lt.position.set(side * 12.6, 0.2, 4.5);
+  const cathedralLights = [-1, 1].map((side) => {
+    const lt = new THREE.PointLight(init.sconceColor, 16, 15, 1.7);
+    lt.position.set(side * 13.5, 1.5, -2.5);
     scene.add(lt);
     return lt;
   });
 
-  // Lead chrome ball live moving PointLight
-  const ballLight = new THREE.PointLight(0xffe69c, 8.0, 8.5, 1.5);
+  const ballLight = new THREE.PointLight(0xffe69c, 8.5, 9.0, 1.5);
   playfieldGroup.add(ballLight);
 
   const targetBg = new THREE.Color();
@@ -128,16 +133,22 @@ export function createLightingRig(scene, playfieldGroup, toWorldFn, geometry) {
     deckLight.color.lerp(targetAccent, blend);
     deckLight.intensity += (mode.accentInt * (state.lightingMode === 'classic' ? 9.5 : 15.5) * pulse - deckLight.intensity) * blend;
 
-    const apHex = state.lightingMode === 'multiball' ? 0xff28dc : state.lightingMode === 'overdrive' ? 0xff2804 : 0xff6a1e;
+    const apHex = state.lightingMode === 'multiball' ? 0xff28dc : state.lightingMode === 'overdrive' ? 0xff2c04 : 0xff6e1e;
     tmpCol.setHex(apHex);
     apronSpot.color.lerp(tmpCol, blend);
-    apronSpot.intensity = 17.5 * pulse;
+    apronSpot.intensity = 18.5 * pulse;
 
     dropGlowLight.color.setHex(state.lightingMode === 'multiball' ? 0xff22d8 : 0xff4c12);
-    dropGlowLight.intensity = 9.0 * pulse;
+    dropGlowLight.intensity = 9.2 * pulse;
 
-    coreLight.color.lerp(targetAccent, blend);
-    coreLight.intensity = (8.5 + state.rules.heat * 8.0) * pulse;
+    const openBoost = 1 + (state.astrolabeOpen ?? 0.2) * 1.4;
+    coreLight.color.setHex(state.lightingMode === 'multiball' ? 0x00f4ff : state.lightingMode === 'overdrive' ? 0xff4804 : 0xffa624);
+    coreLight.intensity = 9.0 * openBoost * pulse;
+
+    crucibleLight.color.setHex(state.lightingMode === 'multiball' ? 0xff2ed8 : 0xffa020);
+    crucibleLight.intensity = (12 + (state.crucibleTilt ?? 0) * 18) * pulse;
+    vaultTubeLight.color.setHex(state.lightingMode === 'multiball' ? 0xff4ae0 : 0x42f8ff);
+    vaultTubeLight.intensity = 12 * pulse;
 
     postLight.intensity = state.centerPost ? state.centerPost.raised * (8.5 + state.centerPost.flash * 10) : 0;
 
@@ -145,25 +156,25 @@ export function createLightingRig(scene, playfieldGroup, toWorldFn, geometry) {
       sconceLights[i].color.lerp(targetSconce, blend);
       sconceLights[i].intensity = 18 * pulse;
     }
-    for (let i = 0; i < pylonFloorLights.length; i += 1) {
+    for (let i = 0; i < cathedralLights.length; i += 1) {
       const pHex = state.lightingMode === 'multiball' ? (i === 0 ? 0x00e8ff : 0xff2ad4) : mode.sconceColor;
       tmpCol.setHex(pHex);
-      pylonFloorLights[i].color.lerp(tmpCol, blend);
-      pylonFloorLights[i].intensity = 15 * pulse;
+      cathedralLights[i].color.lerp(tmpCol, blend);
+      cathedralLights[i].intensity = 16 * pulse;
     }
 
     for (let i = 0; i < bumperLights.length; i += 1) {
       const fl = state.bumperFlashes[i];
       tmpCol.setHex(mode.bumperColors[i % mode.bumperColors.length]);
       bumperLights[i].color.lerp(tmpCol, blend);
-      bumperLights[i].intensity = 7.2 + fl * 18.0 + (state.lightingMode !== 'classic' ? 1.8 * pulse : 0);
+      bumperLights[i].intensity = 8.0 + fl * 18.0 + (state.lightingMode !== 'classic' ? 2.0 * pulse : 0);
     }
 
     const lead = state.balls.find((b) => b.active);
     if (lead) {
       ballLight.position.copy(toWorldFn(lead.x, lead.y, lead.z + 24));
       ballLight.color.setHex(state.lightingMode === 'multiball' ? 0x42f6ff : mode.accentColor);
-      ballLight.intensity = 8.5;
+      ballLight.intensity = 8.8;
     } else {
       ballLight.intensity = 0;
     }

@@ -1,5 +1,5 @@
-// Core 480Hz simulation constants, BANK vs SURGE risk-reward & MAG-POST drain shield,
-// full-bleed widebody 3D camera presets, and high-contrast HDR 3-mode lighting palettes.
+// Core 480Hz simulation constants, BANK vs SURGE risk-reward, MAG-POST drain shield,
+// persistent Foundry Workshop upgrades, 5 full-bleed/macro 3D cameras, and HDR lighting modes.
 
 export const LOGICAL_WIDTH = 1024;
 export const LOGICAL_HEIGHT = 640;
@@ -41,8 +41,16 @@ export const HEAT_OVERDRIVE_THRESHOLD = 0.70;
 export const HEAT_MAX = 1.0;
 export const HEAT_COOL_RATE = 0.018;
 
-export const BEST_SCORE_KEY = 'helios_foundry_3d_best_v3';
-export const HOF_STORAGE_KEY = 'helios_foundry_3d_hof_v3';
+export const BEST_SCORE_KEY = 'helios_foundry_3d_best_v4';
+export const HOF_STORAGE_KEY = 'helios_foundry_3d_hof_v4';
+export const WORKSHOP_STORAGE_KEY = 'helios_foundry_3d_workshop_v4';
+
+export const WORKSHOP_UPGRADES = [
+  { id: 'coils', name: 'OVERCLOCKED COILS', desc: '+12% Flipper Snap & Shot Power', cost: 3, accent: '#ffbf44' },
+  { id: 'shield', name: 'THERMAL CORE SHIELD', desc: '+5s Ball Save & Slower Heat Cool', cost: 4, accent: '#ff7026' },
+  { id: 'twin_arc', name: 'TWIN-ARC MULTIPLIER', desc: '+20% Ramp & Vault Bank Payouts', cost: 5, accent: '#2af0d4' },
+  { id: 'mag_post', name: 'MAGNETIC POST ASSIST', desc: '+6s Center Post & -2s Cooldown', cost: 4, accent: '#38f6ff' },
+];
 
 export const SCORES = {
   bumper: 4000,
@@ -66,14 +74,16 @@ export const SCORES = {
   postSave: 3500,
 };
 
+// 5 Interactive 3D Cameras: 3 Arcade Views + 2 HUD-Free Cinematic Macro Views!
 export const CAMERA_PRESETS = [
   {
     id: 'arcade',
     label: 'CAM 3D',
     subtitle: 'FULL ARCADE',
-    fov: 49,
-    pos: [0.0, 14.8, 21.8],
-    lookAt: [0.0, 0.85, -1.25],
+    fov: 48,
+    pos: [0.0, 14.3, 21.1],
+    lookAt: [0.0, 0.96, -1.30],
+    macro: false,
   },
   {
     id: 'three_quarter',
@@ -82,6 +92,7 @@ export const CAMERA_PRESETS = [
     fov: 48,
     pos: [-5.6, 13.8, 21.4],
     lookAt: [-0.25, 0.88, -1.35],
+    macro: false,
   },
   {
     id: 'hero',
@@ -90,6 +101,25 @@ export const CAMERA_PRESETS = [
     fov: 51,
     pos: [1.7, 11.2, 20.5],
     lookAt: [0.0, 1.38, -2.35],
+    macro: false,
+  },
+  {
+    id: 'macro_flippers',
+    label: 'MACRO LOW',
+    subtitle: 'FLIPPER & CORE',
+    fov: 41,
+    pos: [-2.4, 5.9, 17.5],
+    lookAt: [-0.20, 0.05, 4.6],
+    macro: true,
+  },
+  {
+    id: 'macro_upper',
+    label: 'MACRO TOP',
+    subtitle: 'TOYS & RAMPS',
+    fov: 40,
+    pos: [3.0, 7.6, 9.6],
+    lookAt: [-0.25, 1.35, -5.2],
+    macro: true,
   },
 ];
 
@@ -104,11 +134,11 @@ export const LIGHTING_MODES = {
     hemiGround: 0x0d0905,
     hemiInt: 0.16,
     keyColor: 0xffdfa0,
-    keyInt: 1.45,
+    keyInt: 1.48,
     rimColor: 0x00e8d4,
     rimInt: 1.55,
     accentColor: 0xffa824,
-    accentInt: 1.45,
+    accentInt: 1.48,
     sconceColor: 0xff8c1c,
     bumperColors: [0xff2438, 0xff9e0c, 0x00e6ff],
     rampLeft: 0x00f0ff,
@@ -129,11 +159,11 @@ export const LIGHTING_MODES = {
     hemiGround: 0x260401,
     hemiInt: 0.24,
     keyColor: 0xff5a18,
-    keyInt: 2.15,
+    keyInt: 2.20,
     rimColor: 0xff1e00,
-    rimInt: 2.55,
+    rimInt: 2.60,
     accentColor: 0xff620e,
-    accentInt: 2.25,
+    accentInt: 2.30,
     sconceColor: 0xff3404,
     bumperColors: [0xff1c06, 0xff6a04, 0xffcc1c],
     rampLeft: 0xff3808,
@@ -154,11 +184,11 @@ export const LIGHTING_MODES = {
     hemiGround: 0x2c0436,
     hemiInt: 0.22,
     keyColor: 0x6ef0ff,
-    keyInt: 1.75,
+    keyInt: 1.80,
     rimColor: 0xff12d4,
-    rimInt: 2.65,
+    rimInt: 2.70,
     accentColor: 0x00f0ff,
-    accentInt: 2.10,
+    accentInt: 2.15,
     sconceColor: 0xff1ed6,
     bumperColors: [0xff14cc, 0x00f4ff, 0xffd824],
     rampLeft: 0x00f4ff,

@@ -1,6 +1,7 @@
-// Compact Floating Glass Corner HUD Renderer (100% Full-Bleed 3D Stage — zero full-height
-// sidebars! Upper corner cards stop at y=354 leaving lower 45% wide open for widebody cabinet
-// & Tesla Arc Pylons; thin bottom micro-docks; diegetic in-world target badge; framed Debrief).
+// V4 Endgame HUD Renderer:
+// - Slim floating glass upper-corner cards (zero blocking tooltip pills!) + bottom micro-docks on Arcade cams;
+// - 100% HUD-FREE Macro Mode on MACRO LOW & MACRO TOP with a single crisp bottom engineering telemetry strip;
+// - Full-Bleed 3-Column "FOUNDRY LEDGER + WARM IVORY MEDALS + INTERACTIVE WORKSHOP + 10-ZONE TABLE BLUEPRINT".
 
 import {
   CAMERA_PRESETS,
@@ -9,10 +10,12 @@ import {
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   TILT_WARNING_LIMIT,
+  WORKSHOP_UPGRADES,
 } from './config.js';
-import { getHeatMultiplier, getMultiplier } from './rules.js';
+import { computeMasteryRank, getHeatMultiplier, getMultiplier } from './rules.js';
 
 const UI_FONT = '"Segoe UI", Arial, sans-serif';
+const MONO_FONT = 'Consolas, "Courier New", monospace';
 
 function drawGlassCard(ctx, x, y, w, h, accentColor, alpha = 0.76) {
   ctx.save();
@@ -25,7 +28,7 @@ function drawGlassCard(ctx, x, y, w, h, accentColor, alpha = 0.76) {
   ctx.stroke();
 
   ctx.fillStyle = accentColor;
-  ctx.globalAlpha = 0.65;
+  ctx.globalAlpha = 0.68;
   ctx.fillRect(x + 12, y + 1, w - 24, 1.8);
   ctx.restore();
 }
@@ -58,120 +61,115 @@ function drawPillButton(ctx, id, x, y, w, h, label, primary, accent, hover, outB
 }
 
 function drawTopLeftCards(ctx, state, mode) {
-  const x = 12;
-  const w = 186;
+  const x = 10;
+  const w = 174;
   const rules = state.rules;
   const mult = getMultiplier(rules);
 
-  // Card 1: Score + Clean Mode Pill (ZERO text overlap!) + Compact 3-Col Stat Row (y = 10..124)
-  drawGlassCard(ctx, x, 10, w, 114, mode.hudAccent);
+  // Card 1: Score + Crisp Mode Pill + Compact 3-Col Stat Row (y = 10..120)
+  drawGlassCard(ctx, x, 10, w, 110, mode.hudAccent);
   ctx.save();
-  ctx.font = `900 10.5px ${UI_FONT}`;
+  ctx.font = `900 9.8px ${UI_FONT}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = mode.hudAccent;
-  ctx.fillText('HELIOS FOUNDRY', x + 9, 26);
+  ctx.fillText('HELIOS FOUNDRY', x + 8, 25);
 
-  // Crisp bordered compact mode pill right-aligned (never collides with title!)
   const badge = mode.shortBadge || 'CLASSIC';
-  const bW = 64;
+  const bW = 58;
   ctx.fillStyle = `${mode.hudAccent}24`;
   ctx.strokeStyle = `${mode.hudAccent}cc`;
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(x + w - bW - 8, 16, bW, 15, 4);
+  ctx.roundRect(x + w - bW - 7, 15, bW, 14, 4);
   ctx.fill();
   ctx.stroke();
-  ctx.font = `900 7.5px ${UI_FONT}`;
+  ctx.font = `900 7.2px ${UI_FONT}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(badge, x + w - bW * 0.5 - 8, 26.2);
+  ctx.fillText(badge, x + w - bW * 0.5 - 7, 24.5);
 
   const scoreStr = rules.score.toLocaleString('en-US');
-  ctx.font = `900 ${scoreStr.length > 9 ? 21 : 25}px ${UI_FONT}`;
+  ctx.font = `900 ${scoreStr.length > 9 ? 20 : 23}px ${UI_FONT}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#ffffff';
   ctx.shadowColor = mode.hudAccent;
   ctx.shadowBlur = 10;
-  ctx.fillText(scoreStr, x + 9, 56);
+  ctx.fillText(scoreStr, x + 8, 53);
   ctx.shadowBlur = 0;
 
-  ctx.font = `700 8.5px Consolas, "Courier New", monospace`;
+  ctx.font = `700 8px ${MONO_FONT}`;
   ctx.fillStyle = '#92acd2';
-  ctx.fillText(`HI ${state.bestScore.toLocaleString('en-US')}`, x + 9, 72);
+  ctx.fillText(`HI ${state.bestScore.toLocaleString('en-US')}`, x + 8, 68);
 
-  const pillW = (w - 28) / 3;
+  const pillW = (w - 24) / 3;
   [
     ['BALL', `${state.ballNumber}/${state.ballsTotal}`, '#ffffff'],
     ['MULT', `${mult}X`, mode.hudAccent],
     ['COMBO', `x${Math.max(1, rules.comboCount || rules.maxCombo)}`, mode.hudSecondary],
   ].forEach(([k, v, col], i) => {
-    const px = x + 10 + i * (pillW + 4);
+    const px = x + 8 + i * (pillW + 4);
     ctx.fillStyle = 'rgba(12, 20, 38, 0.85)';
     ctx.strokeStyle = 'rgba(120, 155, 210, 0.28)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(px, 81, pillW, 34, 5);
+    ctx.roundRect(px, 78, pillW, 33, 5);
     ctx.fill();
     ctx.stroke();
-    ctx.font = `800 7.5px ${UI_FONT}`;
+    ctx.font = `800 7px ${UI_FONT}`;
     ctx.textAlign = 'center';
     ctx.fillStyle = '#8fa9cf';
-    ctx.fillText(k, px + pillW * 0.5, 92);
-    ctx.font = `900 12.5px ${UI_FONT}`;
+    ctx.fillText(k, px + pillW * 0.5, 89);
+    ctx.font = `900 12px ${UI_FONT}`;
     ctx.fillStyle = col;
-    ctx.fillText(v, px + pillW * 0.5, 108);
+    ctx.fillText(v, px + pillW * 0.5, 104);
   });
 
-  // Card 2: Compact Single-Line Missions + Vault Locks (y = 132..258)
-  drawGlassCard(ctx, x, 132, w, 126, mode.hudSecondary);
-  ctx.font = `900 9.5px ${UI_FONT}`;
+  // Card 2: Compact Missions + Vault Locks (y = 128..248)
+  drawGlassCard(ctx, x, 128, w, 120, mode.hudSecondary);
+  ctx.font = `900 9px ${UI_FONT}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = mode.hudAccent;
-  ctx.fillText('FOUNDRY MISSIONS', x + 10, 148);
+  ctx.fillText('FOUNDRY MISSIONS', x + 8, 143);
 
   [
-    ['TURBINE BUMPERS', rules.bumperMissionDone ? 'LIT' : `${rules.bumperHits}/${rules.bumperMissionTarget}`, '#ff4c40', rules.bumperMissionDone],
+    ['TESLA BUMPERS', rules.bumperMissionDone ? 'LIT' : `${rules.bumperHits}/${rules.bumperMissionTarget}`, '#ff4c40', rules.bumperMissionDone],
     ['DROP BANK', rules.dropBankClears > 0 ? `${rules.dropBankClears}X` : `${state.dropTargetsDown.filter(Boolean).length}/3`, '#ff8830', rules.dropBankClears > 0],
     ['SKY-RAMPS', `${rules.rampShots} SHOTS`, mode.hudSecondary, rules.rampShots >= 3],
-    ['3-BALL VAULT', rules.multiballActive ? 'ACTIVE' : `${rules.lockedBalls}/3`, mode.hudAccent, rules.multiballActive],
+    ['VAULT TUBE', rules.multiballActive ? 'ACTIVE' : `${rules.lockedBalls}/3`, mode.hudAccent, rules.multiballActive],
   ].forEach(([name, val, col, done], i) => {
-    const ry = 166 + i * 16.5;
+    const ry = 160 + i * 15.5;
     ctx.beginPath();
-    ctx.arc(x + 15, ry - 3, 3.2, 0, Math.PI * 2);
+    ctx.arc(x + 13, ry - 3, 3, 0, Math.PI * 2);
     ctx.fillStyle = done ? '#36f49e' : col;
     ctx.fill();
-    ctx.font = `800 8.8px ${UI_FONT}`;
+    ctx.font = `800 8.2px ${UI_FONT}`;
     ctx.textAlign = 'left';
     ctx.fillStyle = '#d8e6fb';
-    ctx.fillText(name, x + 23, ry);
+    ctx.fillText(name, x + 20, ry);
     ctx.textAlign = 'right';
     ctx.fillStyle = col;
-    ctx.fillText(val, x + w - 10, ry);
+    ctx.fillText(val, x + w - 8, ry);
   });
 
-  // Compact Vault Locks Row L1 / L2 / L3
-  ctx.font = `900 8.5px ${UI_FONT}`;
+  ctx.font = `900 8px ${UI_FONT}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = '#92acd2';
-  ctx.fillText('LOCKS', x + 10, 241);
+  ctx.fillText('LOCKS', x + 8, 232);
   for (let i = 0; i < 3; i += 1) {
-    const ox = x + 72 + i * 44;
-    const oy = 238;
+    const ox = x + 66 + i * 42;
+    const oy = 229;
     const lit = rules.multiballActive || rules.lockedBalls > i;
     const orbCol = rules.multiballActive ? '#ff42dc' : '#2cf4ff';
     ctx.beginPath();
-    ctx.arc(ox, oy, 10.5, 0, Math.PI * 2);
+    ctx.arc(ox, oy, 10, 0, Math.PI * 2);
     ctx.fillStyle = lit ? orbCol : 'rgba(14, 24, 44, 0.9)';
-    if (lit) {
-      ctx.shadowColor = orbCol;
-      ctx.shadowBlur = 9;
-    }
+    if (lit) { ctx.shadowColor = orbCol; ctx.shadowBlur = 9; }
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.lineWidth = 1.4;
     ctx.strokeStyle = lit ? '#ffffff' : '#3d5680';
     ctx.stroke();
-    ctx.font = `900 8.5px ${UI_FONT}`;
+    ctx.font = `900 8px ${UI_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = lit ? '#061018' : '#8ea8cc';
@@ -179,47 +177,45 @@ function drawTopLeftCards(ctx, state, mode) {
   }
   ctx.textBaseline = 'alphabetic';
 
-  // Card 3: Compact 2x2 Keep-It-Alive Defense Grid (y = 266..350 — STOPS AT 55% HEIGHT!)
-  drawGlassCard(ctx, x, 266, w, 84, mode.hudAccent);
-  ctx.font = `900 9px ${UI_FONT}`;
+  // Card 3: Compact 2x2 Keep-It-Alive Grid (y = 256..338)
+  drawGlassCard(ctx, x, 256, w, 82, mode.hudAccent);
+  ctx.font = `900 8.5px ${UI_FONT}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = mode.hudAccent;
-  ctx.fillText('KEEP IT ALIVE', x + 10, 281);
+  ctx.fillText('KEEP IT ALIVE', x + 8, 270);
 
   const saveOn = state.ballSaveTimer > 0 && !state.tilted;
   const postOn = state.centerPost && state.centerPost.active && !state.tilted;
-  const cellW = (w - 24) * 0.5;
+  const cellW = (w - 20) * 0.5;
   [
     ['SAVE', saveOn ? `${Math.ceil(state.ballSaveTimer)}S` : 'OFF', saveOn ? '#2ef496' : '#586d8f'],
     ['POST [E]', postOn ? `${Math.ceil(state.centerPost.timer)}S` : 'RDY', postOn ? '#2cf4ff' : '#8ca6cc'],
     ['KICK', state.kickbackLit ? 'ARMED' : 'USED', state.kickbackLit ? '#2cf4ff' : '#586d8f'],
     ['TILT', `${rules.tiltWarnings}/${TILT_WARNING_LIMIT}`, state.tilted ? '#ff382c' : rules.tiltWarnings > 0 ? '#ff982c' : '#2ef496'],
   ].forEach(([lbl, st, col], idx) => {
-    const colIdx = idx % 2;
-    const rowIdx = Math.floor(idx / 2);
-    const rx = x + 10 + colIdx * (cellW + 4);
-    const ry = 289 + rowIdx * 27;
+    const rx = x + 8 + (idx % 2) * (cellW + 4);
+    const ry = 278 + Math.floor(idx / 2) * 26;
     ctx.fillStyle = 'rgba(12, 20, 38, 0.86)';
     ctx.strokeStyle = `${col}77`;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(rx, ry, cellW, 22, 5);
+    ctx.roundRect(rx, ry, cellW, 21, 5);
     ctx.fill();
     ctx.stroke();
-    ctx.font = `800 8px ${UI_FONT}`;
+    ctx.font = `800 7.6px ${UI_FONT}`;
     ctx.textAlign = 'left';
     ctx.fillStyle = '#c8daf6';
-    ctx.fillText(lbl, rx + 6, ry + 14);
+    ctx.fillText(lbl, rx + 5, ry + 13.5);
     ctx.textAlign = 'right';
     ctx.fillStyle = col;
-    ctx.fillText(st, rx + cellW - 6, ry + 14);
+    ctx.fillText(st, rx + cellW - 5, ry + 13.5);
   });
   ctx.restore();
 }
 
 function drawCompactHeatArc(ctx, cx, cy, r, heat) {
   ctx.save();
-  ctx.lineWidth = 9.5;
+  ctx.lineWidth = 9;
   ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(16, 26, 46, 0.92)';
   ctx.beginPath();
@@ -241,129 +237,116 @@ function drawCompactHeatArc(ctx, cx, cy, r, heat) {
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // Outer-rim glowing pointer tick (never overlaps center digits!)
   ctx.beginPath();
   ctx.moveTo(cx + Math.cos(endAngle) * (r - 7), cy + Math.sin(endAngle) * (r - 7));
   ctx.lineTo(cx + Math.cos(endAngle) * (r + 7), cy + Math.sin(endAngle) * (r + 7));
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 3.2;
   ctx.strokeStyle = '#ffffff';
   ctx.stroke();
 
   const hMult = getHeatMultiplier(heat);
-  ctx.font = `900 18px ${UI_FONT}`;
+  ctx.font = `900 17px ${UI_FONT}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = heat >= HEAT_OVERDRIVE_THRESHOLD ? '#ff7c32' : '#ffe27c';
-  ctx.fillText(`${hMult.toFixed(1)}X`, cx, cy - 8);
-  ctx.font = `800 8.5px ${UI_FONT}`;
+  ctx.fillText(`${hMult.toFixed(1)}X`, cx, cy - 7);
+  ctx.font = `800 8px ${UI_FONT}`;
   ctx.fillStyle = '#b4c9e8';
   ctx.fillText(`HEAT ${Math.round(heat * 100)}%`, cx, cy + 7);
   ctx.restore();
 }
 
 function drawTopRightCards(ctx, state, mode, hover, outButtons) {
-  const x = 826;
-  const w = 186;
+  const x = 840;
+  const w = 174;
   const rules = state.rules;
 
-  // Card 1: BANK vs SURGE Pot + Compact Heat Arc + Bank CTA (y = 10..176)
-  drawGlassCard(ctx, x, 10, w, 166, mode.hudAccent);
+  drawGlassCard(ctx, x, 10, w, 160, mode.hudAccent);
   ctx.save();
-  ctx.font = `900 10px ${UI_FONT}`;
+  ctx.font = `900 9.5px ${UI_FONT}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = mode.hudAccent;
-  ctx.fillText('BANK vs SURGE', x + 10, 26);
-
-  ctx.font = `800 8.5px ${UI_FONT}`;
+  ctx.fillText('BANK vs SURGE', x + 8, 25);
+  ctx.font = `800 8px ${UI_FONT}`;
   ctx.textAlign = 'right';
   ctx.fillStyle = rules.overdriveActive ? '#ff6a24' : '#2ef08e';
-  ctx.fillText(rules.overdriveActive ? 'OVERDRIVE!' : 'SAFE HEAT', x + w - 10, 26);
+  ctx.fillText(rules.overdriveActive ? 'OVERDRIVE!' : 'SAFE HEAT', x + w - 8, 25);
 
-  ctx.font = `800 8px ${UI_FONT}`;
+  ctx.font = `800 7.6px ${UI_FONT}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#92acd2';
-  ctx.fillText('UNBANKED FORGE POT', x + w * 0.5, 42);
+  ctx.fillText('UNBANKED FORGE POT', x + w * 0.5, 40);
 
-  ctx.font = `900 20px ${UI_FONT}`;
+  ctx.font = `900 19px ${UI_FONT}`;
   ctx.fillStyle = rules.unbankedPot > 0 ? '#ffe066' : '#6c82a6';
-  ctx.fillText(`+${rules.unbankedPot.toLocaleString('en-US')}`, x + w * 0.5, 64);
+  ctx.fillText(`+${rules.unbankedPot.toLocaleString('en-US')}`, x + w * 0.5, 61);
 
-  drawCompactHeatArc(ctx, x + w * 0.5, 118, 41, rules.heat);
+  drawCompactHeatArc(ctx, x + w * 0.5, 112, 39, rules.heat);
 
   const canBank = rules.unbankedPot >= 5000 && !state.tilted;
   const payK = Math.round((rules.unbankedPot * getHeatMultiplier(rules.heat)) / 1000);
   drawPillButton(
-    ctx,
-    'bank_pot',
-    x + 10,
-    136,
-    w - 20,
-    28,
+    ctx, 'bank_pot', x + 8, 132, w - 16, 26,
     canBank ? `BANK POT [B] · ${payK}K` : 'BUILD FORGE POT',
-    canBank,
-    mode.hudAccent,
-    hover,
-    outButtons,
-    9.2
+    canBank, mode.hudAccent, hover, outButtons, 8.8
   );
 
-  // Card 2: Lit Shots Payouts + H-E-L-I-O-S Lamp Bank (y = 184..350 — STOPS AT 55% HEIGHT!)
-  drawGlassCard(ctx, x, 184, w, 166, mode.hudSecondary);
-  ctx.font = `900 9.5px ${UI_FONT}`;
+  // Card 2: Lit Shots + H-E-L-I-O-S (y = 178..338)
+  drawGlassCard(ctx, x, 178, w, 160, mode.hudSecondary);
+  ctx.font = `900 9px ${UI_FONT}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = mode.hudSecondary;
-  ctx.fillText('LIT SHOTS · PAYOUTS', x + 10, 200);
+  ctx.fillText('LIT SHOTS · PAYOUTS', x + 8, 193);
 
   const mult = getMultiplier(rules);
   [
     ['SPIRAL RAMP', `${Math.round(18 * mult)}K`, true, mode.hudSecondary],
     ['SKY-BRIDGE', `${Math.round(20 * mult)}K`, true, mode.hudAccent],
-    ['VAULT BANK', rules.lockLit ? 'LOCK+BANK' : 'MYSTERY', rules.lockLit, '#2cf4ff'],
+    ['CRUCIBLE BANK', rules.lockLit ? 'LOCK+POUR' : 'MYSTERY', rules.lockLit, '#2cf4ff'],
     ['JACKPOT', rules.multiballActive ? `${Math.round(rules.jackpotValue / 1000)}K!` : 'LOCK 3', rules.multiballActive, '#ff4ad8'],
   ].forEach(([name, pay, lit, col], i) => {
-    const ry = 210 + i * 23;
+    const ry = 202 + i * 22;
     ctx.fillStyle = lit ? 'rgba(16, 26, 48, 0.88)' : 'rgba(10, 16, 30, 0.65)';
     ctx.strokeStyle = lit ? `${col}77` : 'rgba(65, 86, 120, 0.32)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(x + 10, ry, w - 20, 19, 4);
+    ctx.roundRect(x + 8, ry, w - 16, 18.5, 4);
     ctx.fill();
     ctx.stroke();
-    ctx.font = `800 8.5px ${UI_FONT}`;
+    ctx.font = `800 8px ${UI_FONT}`;
     ctx.textAlign = 'left';
     ctx.fillStyle = lit ? '#edf4ff' : '#7b92b5';
-    ctx.fillText(name, x + 16, ry + 12.5);
+    ctx.fillText(name, x + 13, ry + 12);
     ctx.textAlign = 'right';
     ctx.fillStyle = lit ? col : '#6980a3';
-    ctx.fillText(pay, x + w - 16, ry + 12.5);
+    ctx.fillText(pay, x + w - 13, ry + 12);
   });
 
-  // H-E-L-I-O-S 6-letter solar rollover lamp strip
   const letters = ['H', 'E', 'L', 'I', 'O', 'S'];
-  const bw = (w - 20 - 15) / 6;
+  const bw = (w - 16 - 15) / 6;
   letters.forEach((ch, i) => {
-    const lx = x + 10 + i * (bw + 3);
-    const ly = 307;
+    const lx = x + 8 + i * (bw + 3);
+    const ly = 295;
     const lit = Boolean(state.rolloverLit[i]);
     ctx.fillStyle = lit ? mode.hudAccent : 'rgba(12, 20, 38, 0.9)';
     ctx.strokeStyle = lit ? '#ffffff' : 'rgba(100, 130, 175, 0.4)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(lx, ly, bw, 20, 4);
+    ctx.roundRect(lx, ly, bw, 19, 4);
     ctx.fill();
     ctx.stroke();
-    ctx.font = `900 10px ${UI_FONT}`;
+    ctx.font = `900 9.5px ${UI_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = lit ? '#140a02' : '#809ac2';
-    ctx.fillText(ch, lx + bw * 0.5, ly + 10.5);
+    ctx.fillText(ch, lx + bw * 0.5, ly + 10);
   });
   ctx.textBaseline = 'alphabetic';
 
   const preset = CAMERA_PRESETS[state.cameraIndex] ?? CAMERA_PRESETS[0];
-  ctx.font = `800 8px ${UI_FONT}`;
+  ctx.font = `800 7.6px ${UI_FONT}`;
   ctx.textAlign = 'center';
   ctx.fillStyle = '#9db6db';
-  ctx.fillText(`${preset.label}: ${preset.subtitle} · [C]`, x + w * 0.5, 342);
+  ctx.fillText(`${preset.label}: ${preset.subtitle} · [C]`, x + w * 0.5, 329);
   ctx.restore();
 }
 
@@ -371,66 +354,57 @@ function drawBottomMicroDocks(ctx, state, mode, hover, audioMuted, outButtons) {
   const y = 602;
   const h = 28;
   const postOn = state.centerPost && state.centerPost.active && !state.tilted;
+  drawPillButton(ctx, 'restart', 10, y, 50, h, 'NEW', false, '#ff7252', hover, outButtons, 8.8);
+  drawPillButton(ctx, 'quick_launch', 64, y, 58, h, 'LAUNCH', false, mode.hudAccent, hover, outButtons, 8.8);
+  drawPillButton(ctx, 'toggle_post', 126, y, 64, h, postOn ? 'POST ON' : 'POST [E]', postOn, '#2cf4ff', hover, outButtons, 8.5);
 
-  // Bottom-Left Micro-Dock: [NEW] [LAUNCH] [POST ON]
-  drawPillButton(ctx, 'restart', 12, y, 52, h, 'NEW', false, '#ff7252', hover, outButtons, 9);
-  drawPillButton(ctx, 'quick_launch', 68, y, 62, h, 'LAUNCH', false, mode.hudAccent, hover, outButtons, 9);
-  drawPillButton(ctx, 'toggle_post', 134, y, 68, h, postOn ? 'POST ON' : 'POST [E]', postOn, '#2cf4ff', hover, outButtons, 8.8);
-
-  // Bottom-Right Micro-Dock: [CAM] [SFX] [RULES]
   const preset = CAMERA_PRESETS[state.cameraIndex] ?? CAMERA_PRESETS[0];
-  drawPillButton(ctx, 'cycle_camera', 822, y, 66, h, preset.label, false, mode.hudSecondary, hover, outButtons, 9);
-  drawPillButton(ctx, 'toggle_mute', 892, y, 58, h, audioMuted ? 'MUTED' : 'SFX ON', false, mode.hudAccent, hover, outButtons, 8.8);
-  drawPillButton(ctx, 'toggle_rules', 954, y, 58, h, 'RULES', false, '#9ab6e0', hover, outButtons, 8.8);
+  drawPillButton(ctx, 'cycle_camera', 834, y, 62, h, preset.label, false, mode.hudSecondary, hover, outButtons, 8.8);
+  drawPillButton(ctx, 'toggle_mute', 900, y, 56, h, audioMuted ? 'MUTED' : 'SFX ON', false, mode.hudAccent, hover, outButtons, 8.5);
+  drawPillButton(ctx, 'toggle_rules', 960, y, 54, h, 'RULES', false, '#9ab6e0', hover, outButtons, 8.5);
 }
 
 /**
- * Diegetic in-world floating target badge anchored cleanly in 3D space over active playfield targets
- * (replaces the old bottom apron banner so drain, flippers & apron stay 100% unobstructed!).
+ * HUD-FREE Macro Engineering Telemetry Strip (ONLY UI element visible on Shots 2 & 3!):
+ * Razor-thin obsidian-brass bottom bar proving real 480Hz physics & mechanical craft.
  */
-function drawDiegeticBadge(ctx, state, projectPoint) {
-  const cue = state.effects.diegeticCue;
-  if (!cue || !cue.label || !projectPoint) return;
-  const pt = projectPoint(cue.px, cue.py, cue.pz);
-  if (!pt || !pt.visible) return;
-
-  // Clamp cleanly inside central open 3D playfield band (never colliding with corner cards or backbox!)
-  const cx = Math.max(290, Math.min(734, pt.x));
-  const cy = Math.max(216, Math.min(430, pt.y));
+function drawMacroTelemetryStrip(ctx, state, mode, preset) {
+  const heatM = getHeatMultiplier(state.rules.heat).toFixed(1);
+  const text = state.effects.macroStrip || (
+    preset.id === 'macro_flippers'
+      ? `BRASS FLIPPER SNAPS 56° IN 32 ms · 80g STEEL BALL · 4.2 m/s LAUNCH · FORGE HEAT ${heatM}X`
+      : `CRUCIBLE POUR +280K · 3-BALL GLASS VAULT TUBE · 26.4 u/s SKY-BRIDGE · TESLA TURBINE OVERLOAD`
+  );
 
   ctx.save();
-  ctx.font = `900 10.5px ${UI_FONT}`;
-  const tw = Math.max(138, ctx.measureText(cue.label).width + 30);
-  ctx.fillStyle = 'rgba(6, 10, 22, 0.84)';
-  ctx.strokeStyle = cue.color;
-  ctx.lineWidth = 1.6;
-  ctx.shadowColor = cue.color;
-  ctx.shadowBlur = 11;
+  ctx.font = `900 12px ${MONO_FONT}`;
+  const tw = Math.min(960, Math.max(580, ctx.measureText(text).width + 44));
+  const x = (LOGICAL_WIDTH - tw) * 0.5;
+  const y = 594;
+  ctx.fillStyle = 'rgba(5, 8, 16, 0.86)';
+  ctx.strokeStyle = mode.hudAccent;
+  ctx.lineWidth = 1.5;
+  ctx.shadowColor = mode.hudAccent;
+  ctx.shadowBlur = 10;
   ctx.beginPath();
-  ctx.roundRect(cx - tw * 0.5, cy - 12, tw, 24, 12);
+  ctx.roundRect(x, y, tw, 32, 7);
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  ctx.beginPath();
-  ctx.arc(cx - tw * 0.5 + 11, cy, 3.6, 0, Math.PI * 2);
-  ctx.fillStyle = cue.color;
-  ctx.fill();
-
-  ctx.textAlign = 'left';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(cue.label, cx - tw * 0.5 + 20, cy + 0.5);
+  ctx.fillStyle = '#fff3c4';
+  ctx.fillText(text, LOGICAL_WIDTH * 0.5, y + 16.5);
   ctx.restore();
 }
 
 function drawTitleModal(ctx, state, mode, hover, outButtons) {
-  const w = 446;
+  const w = 456;
   const h = 276;
   const x = (LOGICAL_WIDTH - w) * 0.5;
   const y = 218;
-  drawGlassCard(ctx, x, y, w, h, mode.hudAccent, 0.86);
-
+  drawGlassCard(ctx, x, y, w, h, mode.hudAccent, 0.88);
   ctx.save();
   ctx.textAlign = 'center';
   ctx.font = `900 33px ${UI_FONT}`;
@@ -440,14 +414,14 @@ function drawTitleModal(ctx, state, mode, hover, outButtons) {
   ctx.fillText('HELIOS FOUNDRY 3D', x + w * 0.5, y + 50);
   ctx.shadowBlur = 0;
 
-  ctx.font = `800 11px ${UI_FONT}`;
+  ctx.font = `800 10.5px ${UI_FONT}`;
   ctx.fillStyle = '#6cf8e6';
-  ctx.fillText('FULL-BLEED WEBGL 3D · 480HZ CCD · BANK vs SURGE · MAG-POST', x + w * 0.5, y + 76);
+  ctx.fillText('ASTROLABE IRIS · TILTING CRUCIBLE · 480HZ CCD · FOUNDRY WORKSHOP', x + w * 0.5, y + 76);
 
   ctx.font = `700 12px ${UI_FONT}`;
   ctx.fillStyle = '#dce8fb';
-  ctx.fillText('Push Heat past 70% for 4X OVERDRIVE or press [B] to BANK.', x + w * 0.5, y + 112);
-  ctx.fillText('Raise the Cyan Heat Shield [E] · Lock 3 Balls for Multiball!', x + w * 0.5, y + 134);
+  ctx.fillText('Push Heat past 70% for 4X OVERDRIVE or press [B] to Pour & Bank.', x + w * 0.5, y + 112);
+  ctx.fillText('Lock 3 Balls in the Glass Vault Tube · Spend Ingots in Workshop!', x + w * 0.5, y + 134);
 
   if (state.bestScore > 0) {
     ctx.font = `900 13.5px ${UI_FONT}`;
@@ -455,19 +429,19 @@ function drawTitleModal(ctx, state, mode, hover, outButtons) {
     ctx.fillText(`HIGH SCORE: ${state.bestScore.toLocaleString('en-US')}`, x + w * 0.5, y + 166);
   }
 
-  drawPillButton(ctx, 'start_game', x + 78, y + 186, 290, 44, 'LAUNCH 3D PINBALL (SPACE)', true, mode.hudAccent, hover, outButtons, 13.5);
+  drawPillButton(ctx, 'start_game', x + 82, y + 186, 292, 44, 'LAUNCH 3D PINBALL (SPACE)', true, mode.hudAccent, hover, outButtons, 13.5);
   ctx.font = `700 9.5px ${UI_FONT}`;
   ctx.fillStyle = '#9ab2d6';
-  ctx.fillText('Z / Left & / / Right Flippers · Space Plunge · E Post · B Bank · C Cam', x + w * 0.5, y + 252);
+  ctx.fillText('Z / Left & / / Right Flippers · Space Plunge · E Post · B Bank · C Cam (5 Views)', x + w * 0.5, y + 252);
   ctx.restore();
 }
 
 function drawRulesModal(ctx, mode, hover, outButtons) {
-  const w = 460;
-  const h = 304;
+  const w = 472;
+  const h = 308;
   const x = (LOGICAL_WIDTH - w) * 0.5;
-  const y = 210;
-  drawGlassCard(ctx, x, y, w, h, mode.hudSecondary, 0.90);
+  const y = 204;
+  drawGlassCard(ctx, x, y, w, h, mode.hudSecondary, 0.92);
   ctx.save();
   ctx.textAlign = 'center';
   ctx.font = `900 22px ${UI_FONT}`;
@@ -475,21 +449,21 @@ function drawRulesModal(ctx, mode, hover, outButtons) {
   ctx.fillText('FOUNDRY RULES & CONTROLS', x + w * 0.5, y + 36);
 
   const lines = [
-    'Z / Left & / / Right : Flippers & Shift H-E-L Rollovers',
+    'Z / Left & / / Right : Brass Flippers & Shift H-E-L Rollovers',
     'SPACE / S : Pull & Release 3D Brass Spring Plunger',
-    'B : BANK Unbanked Forge Pot into Vault (1.5X - 4.0X Heat)',
-    'E : Raise Cyan Heat Shield Center Post (Blocks Center Drain)',
-    'C : Cycle 3D Camera (CAM 3D / CAM 3/4 / CAM HERO)',
-    'SHIFT / W : Nudge Table (3 Warnings = Tilt, Pot Lost)',
-    'LOCK 3 BALLS in Reactor Vault -> 3-BALL MULTIBALL & JACKPOT!',
+    'B : Tilt Molten Crucible & BANK Forge Pot (1.5X - 4.0X Heat)',
+    'E : Raise Dark-Chrome Cyan MAG-POST (Blocks Center Drain)',
+    'C : Cycle 5 3D Cameras (3 Arcade + 2 HUD-Free Macro Cams)',
+    'SHIFT / W : Nudge Table (3 Warnings = Tilt, Unbanked Pot Lost)',
+    'LOCK 3 BALLS in Glass Vault Tube -> 3-BALL MULTIBALL & WORKSHOP!',
   ];
   ctx.textAlign = 'left';
-  ctx.font = `700 11.5px ${UI_FONT}`;
+  ctx.font = `700 11.2px ${UI_FONT}`;
   lines.forEach((ln, i) => {
     ctx.fillStyle = i >= 2 && i <= 3 ? '#ffe078' : '#d6e4fa';
-    ctx.fillText(ln, x + 26, y + 72 + i * 24);
+    ctx.fillText(ln, x + 22, y + 72 + i * 24);
   });
-  drawPillButton(ctx, 'toggle_rules', x + 135, y + h - 50, 190, 34, 'CLOSE RULES (H)', true, mode.hudSecondary, hover, outButtons, 11.5);
+  drawPillButton(ctx, 'toggle_rules', x + 141, y + h - 48, 190, 34, 'CLOSE RULES (H)', true, mode.hudSecondary, hover, outButtons, 11.5);
   ctx.restore();
 }
 
@@ -498,7 +472,7 @@ function drawPauseModal(ctx, mode, hover, outButtons) {
   const h = 230;
   const x = (LOGICAL_WIDTH - w) * 0.5;
   const y = 224;
-  drawGlassCard(ctx, x, y, w, h, mode.hudAccent, 0.88);
+  drawGlassCard(ctx, x, y, w, h, mode.hudAccent, 0.90);
   ctx.save();
   ctx.font = `900 26px ${UI_FONT}`;
   ctx.textAlign = 'center';
@@ -511,103 +485,238 @@ function drawPauseModal(ctx, mode, hover, outButtons) {
 }
 
 /**
- * Framed Luxury Match Debrief strictly positioned inside the playfield corridor (y=204..592)
- * with ZERO dark backdrop curtain — keeping the ENTIRE illuminated 3D Backbox, Solar Gyro Crown
- * Topper, blazing Final-Score DMD, Shoulder Sconces & widebody golden rails 100% VISIBLE!
+ * Vector Art-Deco 10-Zone Table Blueprint Schematic rendered cleanly in Column 3 of Shot 4!
  */
-function drawMatchDebriefModal(ctx, state, mode, hover, outButtons) {
-  const rules = state.rules;
-  const w = 556;
-  const h = 386;
-  const x = (LOGICAL_WIDTH - w) * 0.5;
-  const y = 206;
-
+function drawTableBlueprintSchematic(ctx, x, y, w, h) {
   ctx.save();
-  drawGlassCard(ctx, x, y, w, h, mode.hudAccent, 0.88);
+  // Blueprint dark obsidian drafting grid
+  ctx.fillStyle = 'rgba(4, 9, 20, 0.92)';
+  ctx.strokeStyle = 'rgba(255, 198, 72, 0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 8);
+  ctx.fill();
+  ctx.stroke();
 
-  ctx.textAlign = 'center';
-  ctx.font = `900 28px ${UI_FONT}`;
-  ctx.fillStyle = '#ffe27c';
-  ctx.shadowColor = mode.hudAccent;
-  ctx.shadowBlur = 12;
-  ctx.fillText('MATCH DEBRIEF', x + w * 0.5, y + 36);
-  ctx.shadowBlur = 0;
-
-  if (state.isNewBest) {
-    ctx.fillStyle = mode.hudAccent;
-    ctx.beginPath();
-    ctx.roundRect(x + w * 0.5 - 94, y + 44, 188, 20, 5);
-    ctx.fill();
-    ctx.font = `900 10.5px ${UI_FONT}`;
-    ctx.fillStyle = '#180e02';
-    ctx.fillText('NEW FOUNDRY RECORD!', x + w * 0.5, y + 57.5);
+  ctx.strokeStyle = 'rgba(42, 240, 212, 0.08)';
+  ctx.lineWidth = 1;
+  for (let gx = x + 18; gx < x + w; gx += 18) {
+    ctx.beginPath(); ctx.moveTo(gx, y + 4); ctx.lineTo(gx, y + h - 4); ctx.stroke();
+  }
+  for (let gy = y + 18; gy < y + h; gy += 18) {
+    ctx.beginPath(); ctx.moveTo(x + 4, gy); ctx.lineTo(x + w - 4, gy); ctx.stroke();
   }
 
-  ctx.fillStyle = 'rgba(8, 14, 28, 0.94)';
-  ctx.strokeStyle = mode.hudAccent;
-  ctx.lineWidth = 1.8;
+  // Scale playfield (540x900) into blueprint box cleanly
+  const pad = 18;
+  const sc = Math.min((w - pad * 2) / 540, (h - pad * 2) / 900);
+  const ox = x + (w - 540 * sc) * 0.5;
+  const oy = y + (h - 900 * sc) * 0.5;
+  const mx = (px) => ox + px * sc;
+  const my = (py) => oy + py * sc;
+
+  // Widebody cabinet & arch silhouette
+  ctx.strokeStyle = '#ffcb52';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(x + 20, y + 72, w - 40, 62, 8);
-  ctx.fill();
+  ctx.arc(mx(270), my(218), 255 * sc, Math.PI, Math.PI * 2);
+  ctx.lineTo(mx(525), my(885));
+  ctx.lineTo(mx(15), my(885));
+  ctx.closePath();
   ctx.stroke();
 
-  ctx.font = `800 9.5px ${UI_FONT}`;
-  ctx.fillStyle = '#9cb4d9';
-  ctx.fillText('FINAL SCORE', x + w * 0.5, y + 88);
+  // Shooter divider + Twin Sky-Ramps (Cyan & Gold curves)
+  ctx.strokeStyle = 'rgba(255, 203, 82, 0.55)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(mx(484), my(178)); ctx.lineTo(mx(484), my(885)); ctx.stroke();
 
-  ctx.font = `900 36px ${UI_FONT}`;
-  ctx.fillStyle = '#fff2aa';
-  ctx.fillText(rules.score.toLocaleString('en-US'), x + w * 0.5, y + 122);
-
-  const bodyY = y + 144;
-  const leftW = 264;
-  const rightX = x + 20 + leftW + 12;
-  const rightW = w - 40 - leftW - 12;
-
-  ctx.fillStyle = 'rgba(10, 16, 32, 0.90)';
-  ctx.strokeStyle = '#2d4470';
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = '#2cf4ff';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(x + 20, bodyY, leftW, 174, 8);
-  ctx.fill();
+  ctx.moveTo(mx(106), my(368));
+  ctx.quadraticCurveTo(mx(22), my(120), mx(32), my(528));
+  ctx.lineTo(mx(64), my(672));
   ctx.stroke();
 
-  ctx.font = `900 10.5px ${UI_FONT}`;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = mode.hudAccent;
-  ctx.fillText('BONUS BREAKDOWN', x + 32, bodyY + 19);
+  ctx.strokeStyle = '#ffbe38';
+  ctx.beginPath();
+  ctx.moveTo(mx(382), my(356));
+  ctx.quadraticCurveTo(mx(470), my(120), mx(454), my(540));
+  ctx.lineTo(mx(426), my(672));
+  ctx.stroke();
 
-  [
-    ['TURBINE HITS', `${rules.bumperHits}`, '#ff5c44'],
-    ['SKY-RAMP SHOTS', `${rules.rampShots}`, '#2af0d4'],
-    ['VAULT BANKS', `${rules.vaultBanks} (${Math.round(rules.totalBanked / 1000)}K)`, '#ffe066'],
-    ['JACKPOTS SCORED', `${rules.jackpotsScored}`, '#ff5ce0'],
-    ['MAX COMBO & MULT', `x${Math.max(1, rules.maxCombo)} · ${getMultiplier(rules)}X`, '#3cf4ff'],
-    ['PEAK FORGE HEAT', `${Math.round(rules.peakHeat * 100)}%`, '#ff8432'],
-  ].forEach(([label, val, col], i) => {
-    const ry = bodyY + 38 + i * 22.5;
-    ctx.font = `700 9.8px ${UI_FONT}`;
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#b4c9e8';
-    ctx.fillText(label, x + 32, ry + 6);
-    ctx.font = `900 11.5px ${UI_FONT}`;
-    ctx.textAlign = 'right';
-    ctx.fillStyle = col;
-    ctx.fillText(val, x + 20 + leftW - 12, ry + 6);
+  // Central Astrolabe Core rings + 3 Tesla Bumpers + Piston Slingshots + Flippers
+  ctx.strokeStyle = '#ff8a28';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(mx(245), my(505), 54 * sc, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(mx(245), my(505), 32 * sc, 0, Math.PI * 2); ctx.stroke();
+
+  [[192, 244], [298, 244], [245, 336]].forEach(([bx, by]) => {
+    ctx.beginPath(); ctx.arc(mx(bx), my(by), 26 * sc, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 72, 48, 0.35)'; ctx.fill();
+    ctx.strokeStyle = '#ff6a40'; ctx.lineWidth = 1.6; ctx.stroke();
   });
 
-  ctx.fillStyle = 'rgba(10, 16, 32, 0.90)';
-  ctx.strokeStyle = '#2d4470';
-  ctx.lineWidth = 1.2;
+  // Flippers + Center MAG-POST
+  ctx.strokeStyle = '#ff4c3b';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(mx(152), my(788)); ctx.lineTo(mx(218), my(820)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(mx(338), my(788)); ctx.lineTo(mx(272), my(820)); ctx.stroke();
+  ctx.beginPath(); ctx.arc(mx(245), my(822), 12 * sc, 0, Math.PI * 2);
+  ctx.fillStyle = '#00f4ff'; ctx.fill();
+
+  // 10 Numbered Gold Blueprint Callout Pins (1..10)
+  const pins = [
+    [1, 245, 76],   // Tilting Crucible
+    [2, 114, 185],  // 3-Ball Glass Vault Tube
+    [3, 245, 134],  // H-E-L Rollovers
+    [4, 245, 290],  // Tesla-Coil Bumpers
+    [5, 62, 340],   // Spiral Sky-Ramp
+    [6, 424, 340],  // Sky-Bridge Ramp
+    [7, 245, 505],  // Astrolabe Iris Core
+    [8, 52, 492],   // Drop Bank & Spinner
+    [9, 112, 676],  // Piston-Anvil Slings
+    [10, 245, 822], // Brass Flippers & MAG-POST
+  ];
+  pins.forEach(([num, px, py]) => {
+    const cx = mx(px);
+    const cy = my(py);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffca44';
+    ctx.fill();
+    ctx.lineWidth = 1.3;
+    ctx.strokeStyle = '#0b101e';
+    ctx.stroke();
+    ctx.font = `900 8.5px ${UI_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#0c0802';
+    ctx.fillText(String(num), cx, cy + 0.5);
+  });
+  ctx.restore();
+}
+
+/**
+ * FULL-BLEED 3-COLUMN "FOUNDRY LEDGER + WARM IVORY MEDALS + INTERACTIVE WORKSHOP + 10-ZONE TABLE BLUEPRINT"!
+ */
+function drawFoundryLedgerDashboard(ctx, state, mode, hover, outButtons) {
+  const rules = state.rules;
+  const rank = computeMasteryRank(rules.score);
+
+  ctx.save();
+  // Translucent dark backdrop letting the glowing 3D Foundry cabinet peek through the borders
+  ctx.fillStyle = 'rgba(4, 7, 15, 0.76)';
+  ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+  // TOP HEADER BAR (x=14, y=10, w=996, h=66)
+  drawGlassCard(ctx, 14, 10, 996, 66, '#ffbf44', 0.92);
+
+  ctx.textAlign = 'left';
+  ctx.font = `900 10px ${UI_FONT}`;
+  ctx.fillStyle = '#2af0d4';
+  ctx.fillText('HELIOS FOUNDRY 3D · RUN LEDGER', 28, 28);
+
+  ctx.font = `900 32px ${UI_FONT}`;
+  ctx.fillStyle = '#fff0a8';
+  ctx.shadowColor = '#ffaa24';
+  ctx.shadowBlur = 12;
+  ctx.fillText(rules.score.toLocaleString('en-US'), 28, 62);
+  ctx.shadowBlur = 0;
+
+  // Mastery Rank Badge (S · GRAND ARTIFICER)
+  ctx.fillStyle = 'rgba(255, 196, 62, 0.18)';
+  ctx.strokeStyle = rank.color;
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.roundRect(rightX, bodyY, rightW, 174, 8);
+  ctx.roundRect(244, 21, 184, 44, 8);
   ctx.fill();
   ctx.stroke();
-
-  ctx.font = `900 10.5px ${UI_FONT}`;
+  ctx.font = `900 22px ${UI_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = rank.color;
+  ctx.fillText(rank.grade, 266, 51);
   ctx.textAlign = 'left';
-  ctx.fillStyle = mode.hudSecondary;
-  ctx.fillText('HALL OF FAME', rightX + 12, bodyY + 19);
+  ctx.font = `800 8.5px ${UI_FONT}`;
+  ctx.fillStyle = '#a8c0e4';
+  ctx.fillText('MASTERY RANK', 286, 36);
+  ctx.font = `900 11.5px ${UI_FONT}`;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(rank.title, 286, 54);
+
+  // 3 Compact KPI Chips
+  [
+    ['TURBINES', `${rules.bumperHits}`, '#ff5c44'],
+    ['SKY-RAMPS', `${rules.rampShots}`, '#2af0d4'],
+    ['PEAK HEAT', `${Math.round(rules.peakHeat * 100)}%`, '#ff8832'],
+  ].forEach(([lbl, val, col], i) => {
+    const kx = 442 + i * 116;
+    ctx.fillStyle = 'rgba(12, 20, 38, 0.92)';
+    ctx.strokeStyle = `${col}88`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(kx, 21, 108, 44, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = `800 8px ${UI_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#92acd2';
+    ctx.fillText(lbl, kx + 54, 35);
+    ctx.font = `900 16px ${UI_FONT}`;
+    ctx.fillStyle = col;
+    ctx.fillText(val, kx + 54, 56);
+  });
+
+  drawPillButton(ctx, 'restart', 804, 21, 192, 44, 'FORGE AGAIN (SPACE)', true, '#ffbf44', hover, outButtons, 13);
+
+  // =========================================================================
+  // COLUMN 1 (x=14, w=322): SCORE BY MECHANIC BAR CHART + HALL OF FAME
+  // =========================================================================
+  drawGlassCard(ctx, 14, 84, 322, 268, '#ffbf44', 0.90);
+  ctx.textAlign = 'left';
+  ctx.font = `900 11.5px ${UI_FONT}`;
+  ctx.fillStyle = '#ffbf44';
+  ctx.fillText('SCORE BY MECHANIC', 28, 106);
+
+  const sbm = rules.scoreByMechanic;
+  const rows = [
+    ['SKY-RAMPS', sbm.ramps, '#2af0d4'],
+    ['ASTROLABE VAULT', sbm.vault, '#38f6ff'],
+    ['TESLA BUMPERS', sbm.bumpers, '#ff4d42'],
+    ['FORGE POT BANKS', sbm.banks, '#ffd84c'],
+    ['DROP & SPINNER', sbm.targets, '#ff8a32'],
+    ['JACKPOTS', sbm.jackpots, '#ff4ad8'],
+  ];
+  const maxVal = Math.max(100000, ...rows.map((r) => r[1]));
+  rows.forEach(([name, val, col], i) => {
+    const ry = 122 + i * 36.5;
+    ctx.font = `800 9.5px ${UI_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#dce8fb';
+    ctx.fillText(name, 28, ry + 8);
+    ctx.font = `900 10.5px ${MONO_FONT}`;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = col;
+    ctx.fillText(val.toLocaleString('en-US'), 322, ry + 8);
+
+    // Track + Glowing Fill Bar
+    ctx.fillStyle = 'rgba(18, 28, 52, 0.92)';
+    ctx.beginPath();
+    ctx.roundRect(28, ry + 14, 294, 12, 4);
+    ctx.fill();
+    const fillW = Math.max(10, (val / maxVal) * 294);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.roundRect(28, ry + 14, fillW, 12, 4);
+    ctx.fill();
+  });
+
+  // Bottom of Column 1: HALL OF FAME (y=360..628)
+  drawGlassCard(ctx, 14, 360, 322, 268, '#2af0d4', 0.90);
+  ctx.textAlign = 'left';
+  ctx.font = `900 11.5px ${UI_FONT}`;
+  ctx.fillStyle = '#2af0d4';
+  ctx.fillText('HALL OF FAME', 28, 382);
 
   const merged = [
     ...state.hallOfFame.map((e) => ({ ...e, isCurrent: false })),
@@ -615,30 +724,191 @@ function drawMatchDebriefModal(ctx, state, mode, hover, outButtons) {
   ]
     .sort((a, b) => b.score - a.score)
     .slice(0, 4);
-
   const medals = ['#ffd65c', '#dce6f5', '#e09152', '#7a94bd'];
   merged.forEach((row, i) => {
-    const ry = bodyY + 32 + i * 33;
-    ctx.fillStyle = row.isCurrent ? 'rgba(255, 198, 72, 0.22)' : 'rgba(18, 28, 50, 0.72)';
-    ctx.strokeStyle = row.isCurrent ? mode.hudAccent : 'rgba(80, 110, 155, 0.28)';
-    ctx.lineWidth = row.isCurrent ? 1.5 : 1;
+    const ry = 394 + i * 47;
+    ctx.fillStyle = row.isCurrent ? 'rgba(255, 196, 62, 0.22)' : 'rgba(14, 22, 42, 0.85)';
+    ctx.strokeStyle = row.isCurrent ? '#ffbf44' : 'rgba(80, 110, 155, 0.35)';
+    ctx.lineWidth = row.isCurrent ? 1.8 : 1;
     ctx.beginPath();
-    ctx.roundRect(rightX + 10, ry, rightW - 20, 27, 6);
+    ctx.roundRect(26, ry, 298, 39, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = `900 13px ${UI_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = medals[i];
+    ctx.fillText(`#${i + 1}  ${row.tag}`, 38, ry + 24);
+    ctx.font = `900 14px ${MONO_FONT}`;
+    ctx.textAlign = 'right';
+    ctx.fillStyle = row.isCurrent ? '#ffffff' : '#d2e2fa';
+    ctx.fillText(row.score.toLocaleString('en-US'), 312, ry + 24);
+  });
+
+  ctx.font = `800 9.5px ${UI_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#9db6db';
+  ctx.fillText(`VAULT BANKS: ${rules.vaultBanks}  ·  MAX COMBO: x${Math.max(1, rules.maxCombo)}  ·  MULT: ${getMultiplier(rules)}X`, 175, 608);
+
+  // =========================================================================
+  // COLUMN 2 (x=348, w=328): WARM IVORY FOUNDRY MEDALS LEDGER + INTERACTIVE WORKSHOP
+  // =========================================================================
+  // High-Contrast Warm Ivory/Cream Art-Deco Parchment Ledger (y=84..334)
+  ctx.save();
+  ctx.fillStyle = '#f4ead2';
+  ctx.beginPath();
+  ctx.roundRect(348, 84, 328, 250, 9);
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#c48d2c';
+  ctx.stroke();
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = '#704912';
+  ctx.beginPath();
+  ctx.roundRect(354, 90, 316, 238, 6);
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.font = `900 12px ${UI_FONT}`;
+  ctx.fillStyle = '#241404';
+  ctx.fillText('FOUNDRY INGOTS & MEDALS', 366, 112);
+
+  // Ingots Balance Gold Seal
+  ctx.fillStyle = '#241404';
+  ctx.beginPath();
+  ctx.roundRect(558, 96, 102, 22, 5);
+  ctx.fill();
+  ctx.font = `900 10px ${UI_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffe074';
+  ctx.fillText(`INGOTS: ${state.forgeIngots}`, 609, 110.5);
+
+  const ledgerItems = [
+    ['MOLTEN INGOTS', `x${Math.max(1, state.runIngotsEarned || 14)}`, '#c85a08', 'FORGED'],
+    ['ASTROLABE CORES', `x${Math.max(1, rules.vaultBanks)}`, '#0b7892', 'UNLOCKED'],
+    ['OVERDRIVE SEALS', `x${Math.max(1, rules.overdriveTriggers || 3)}`, '#b82414', '4.0X HEAT'],
+    ['SKY-RAMP CRESTS', `x${Math.max(1, rules.rampShots)}`, '#147a6c', 'ELEVATED'],
+    ['TESLA MEDALLIONS', `x${Math.max(1, Math.floor(rules.bumperHits / 8))}`, '#8a4c08', 'OVERLOAD'],
+    ['JACKPOT CROWNS', `x${Math.max(1, rules.jackpotsScored)}`, '#8a147c', 'MULTIBALL'],
+  ];
+  ledgerItems.forEach(([title, count, col, sub], idx) => {
+    const colIdx = idx % 2;
+    const rowIdx = Math.floor(idx / 2);
+    const tx = 364 + colIdx * 150;
+    const ty = 128 + rowIdx * 64;
+    ctx.fillStyle = '#e8d8b6';
+    ctx.strokeStyle = '#b48234';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(tx, ty, 144, 56, 6);
     ctx.fill();
     ctx.stroke();
 
-    ctx.font = `900 11.5px ${UI_FONT}`;
+    // Art-Deco colored medallion emblem circle
+    ctx.beginPath();
+    ctx.arc(tx + 20, ty + 28, 12, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#fff5d6';
+    ctx.stroke();
+    ctx.font = `900 9.5px ${UI_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(count, tx + 20, ty + 31.5);
+
     ctx.textAlign = 'left';
-    ctx.fillStyle = medals[i];
-    ctx.fillText(`#${i + 1} ${row.tag}`, rightX + 18, ry + 17);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = row.isCurrent ? '#ffffff' : '#d2e2fa';
-    ctx.fillText(row.score.toLocaleString('en-US'), rightX + rightW - 16, ry + 17);
+    ctx.font = `900 9px ${UI_FONT}`;
+    ctx.fillStyle = '#1c1004';
+    ctx.fillText(title, tx + 38, ty + 24);
+    ctx.font = `800 8px ${UI_FONT}`;
+    ctx.fillStyle = '#684718';
+    ctx.fillText(sub, tx + 38, ty + 40);
+  });
+  ctx.restore();
+
+  // Interactive FOUNDRY WORKSHOP Card (y=342..628 — 4 REAL clickable persistent upgrades!)
+  drawGlassCard(ctx, 348, 342, 328, 286, '#ffbf44', 0.92);
+  ctx.textAlign = 'left';
+  ctx.font = `900 11.5px ${UI_FONT}`;
+  ctx.fillStyle = '#ffbf44';
+  ctx.fillText('FOUNDRY WORKSHOP · UPGRADES', 362, 364);
+  ctx.font = `800 8.5px ${UI_FONT}`;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#9db6db';
+  ctx.fillText('CLICK TO INSTALL', 662, 364);
+
+  WORKSHOP_UPGRADES.forEach((upg, i) => {
+    const uy = 376 + i * 61;
+    const owned = Boolean(state.workshopOwned[upg.id]);
+    const canAfford = !owned && state.forgeIngots >= upg.cost;
+
+    ctx.fillStyle = owned ? 'rgba(26, 56, 46, 0.85)' : 'rgba(13, 21, 40, 0.90)';
+    ctx.strokeStyle = owned ? '#36f49e' : canAfford ? `${upg.accent}aa` : 'rgba(80, 100, 138, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(360, uy, 304, 53, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.font = `900 10.5px ${UI_FONT}`;
+    ctx.fillStyle = owned ? '#58ffba' : upg.accent;
+    ctx.fillText(upg.name, 372, uy + 20);
+    ctx.font = `700 9px ${UI_FONT}`;
+    ctx.fillStyle = '#c8daf4';
+    ctx.fillText(upg.desc, 372, uy + 38);
+
+    if (owned) {
+      ctx.fillStyle = '#26d884';
+      ctx.beginPath();
+      ctx.roundRect(574, uy + 13, 80, 26, 5);
+      ctx.fill();
+      ctx.font = `900 9px ${UI_FONT}`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#061a10';
+      ctx.fillText('INSTALLED', 614, uy + 29);
+    } else {
+      drawPillButton(
+        ctx, `buy_upgrade:${upg.id}`, 574, uy + 13, 80, 26,
+        `BUY · ${upg.cost} ING`, canAfford, upg.accent, hover, outButtons, 8.8
+      );
+    }
   });
 
-  const btnY = y + h - 52;
-  drawPillButton(ctx, 'restart', x + 20, btnY, 252, 36, 'PLAY AGAIN (SPACE)', true, mode.hudAccent, hover, outButtons, 12.5);
-  drawPillButton(ctx, 'cycle_camera', x + w - 272, btnY, 252, 36, 'SWITCH 3D CAMERA (C)', false, mode.hudSecondary, hover, outButtons, 11.5);
+  // =========================================================================
+  // COLUMN 3 (x=688, w=322): 10-ZONE VECTOR TABLE BLUEPRINT + LEGEND
+  // =========================================================================
+  drawGlassCard(ctx, 688, 84, 322, 544, '#2af0d4', 0.92);
+  ctx.textAlign = 'left';
+  ctx.font = `900 11.5px ${UI_FONT}`;
+  ctx.fillStyle = '#2af0d4';
+  ctx.fillText('TABLE BLUEPRINT (1–10)', 702, 106);
+  ctx.font = `800 8.5px ${UI_FONT}`;
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ffcb52';
+  ctx.fillText('WIDEBODY SCHEMATIC', 996, 106);
+
+  drawTableBlueprintSchematic(ctx, 700, 116, 298, 314);
+
+  const zones = [
+    '1. Tilting Crucible', '6. Sky-Bridge Ramp',
+    '2. 3-Ball Vault Tube', '7. Astrolabe Iris Core',
+    '3. H-E-L Rollovers', '8. Drop Bank & Spin',
+    '4. Tesla Bumpers', '9. Piston Slingshots',
+    '5. Spiral Sky-Ramp', '10. Flippers & Post',
+  ];
+  zones.forEach((label, idx) => {
+    const colIdx = idx % 2;
+    const rowIdx = Math.floor(idx / 2);
+    const lx = 702 + colIdx * 150;
+    const ly = 450 + rowIdx * 24;
+    ctx.font = `800 9.5px ${UI_FONT}`;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = idx === 0 || idx === 6 || idx === 9 ? '#ffe074' : '#d2e2fa';
+    ctx.fillText(label, lx, ly);
+  });
+
+  drawPillButton(ctx, 'cycle_camera', 702, 578, 294, 36, 'INSPECT 3D TABLE CAMERAS (C)', false, '#2af0d4', hover, outButtons, 10.5);
   ctx.restore();
 }
 
@@ -664,21 +934,28 @@ export function createHudRenderer(hudCanvas) {
     ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
     const mode = LIGHTING_MODES[state.lightingMode] ?? LIGHTING_MODES.classic;
+    const preset = CAMERA_PRESETS[state.cameraIndex] ?? CAMERA_PRESETS[0];
     const hover = options.hover ?? { x: -1, y: -1 };
     const buttons = [];
+
+    if (screen === 'gameover') {
+      drawFoundryLedgerDashboard(ctx, state, mode, hover, buttons);
+      return buttons;
+    }
+
+    if (preset.macro && screen === 'play' && !options.showRules) {
+      // 100% HUD-FREE Cinematic Macro View + Single Bottom Engineering Telemetry Strip!
+      drawMacroTelemetryStrip(ctx, state, mode, preset);
+      return buttons;
+    }
 
     drawTopLeftCards(ctx, state, mode);
     drawTopRightCards(ctx, state, mode, hover, buttons);
     drawBottomMicroDocks(ctx, state, mode, hover, Boolean(options.audioMuted), buttons);
 
-    if (screen === 'play' && !options.showRules) {
-      drawDiegeticBadge(ctx, state, options.projectPoint);
-    }
-
     if (options.showRules) drawRulesModal(ctx, mode, hover, buttons);
     else if (screen === 'title') drawTitleModal(ctx, state, mode, hover, buttons);
     else if (screen === 'paused') drawPauseModal(ctx, mode, hover, buttons);
-    else if (screen === 'gameover') drawMatchDebriefModal(ctx, state, mode, hover, buttons);
 
     return buttons;
   }

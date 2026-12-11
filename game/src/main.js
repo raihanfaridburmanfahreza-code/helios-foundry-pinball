@@ -2,17 +2,15 @@
 // Static imports are intentionally ordered so the make.fun dossier captures every core
 // physics, geometry, risk-reward rule, Web Audio, 3D lighting, 3D scene, and HUD module whole.
 
-import { BEST_SCORE_KEY, FRAME_STEP, HOF_STORAGE_KEY } from './config.js';
+import { BEST_SCORE_KEY, FRAME_STEP, HOF_STORAGE_KEY, WORKSHOP_STORAGE_KEY } from './config.js';
 import { createRandom } from './random.js';
 import './tableGeometry.js';
 import './physics480.js';
 import './rules.js';
 import { createAudioEngine } from './audio.js';
 import { createWorld, EVENT_BALL_LOST, EVENT_GAME_OVER, EVENT_MULTIBALL } from './world.js';
-import './textures3d.js';
-import './lighting3d.js';
-import { createScene3D } from './scene3d.js';
 import { createHudRenderer } from './hudRenderer.js';
+import { createScene3D } from './scene3d.js';
 import {
   ACTION_BANK,
   ACTION_CAMERA,
@@ -82,6 +80,23 @@ function saveHallOfFame(entries) {
   }
 }
 
+function loadWorkshop() {
+  try {
+    const raw = window.localStorage.getItem(WORKSHOP_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveWorkshop(ingots, owned) {
+  try {
+    window.localStorage.setItem(WORKSHOP_STORAGE_KEY, JSON.stringify({ ingots, owned }));
+  } catch {
+    // Ignore storage unavailability
+  }
+}
+
 function syncResize() {
   const rect = webglCanvas.parentElement?.getBoundingClientRect();
   if (rect && rect.width > 0 && rect.height > 0) {
@@ -96,10 +111,7 @@ function runScreenshotMode(name) {
   let painted = 0;
   function paint() {
     scene3d.render(world.state, FRAME_STEP, true);
-    hudRenderer.draw(world.state, staged.screen, {
-      audioMuted: false,
-      projectPoint: scene3d.projectPlayfieldPoint,
-    });
+    hudRenderer.draw(world.state, staged.screen, { audioMuted: false });
     painted += 1;
     if (painted < 2) requestAnimationFrame(paint);
     else window.__shotReady = true;
@@ -115,6 +127,12 @@ function runInteractiveGame() {
 
   const savedHof = loadHallOfFame();
   if (savedHof) world.state.hallOfFame = savedHof;
+  const savedWs = loadWorkshop();
+  if (savedWs && typeof savedWs.ingots === 'number' && savedWs.owned) {
+    world.state.forgeIngots = savedWs.ingots;
+    world.state.workshopOwned = { ...world.state.workshopOwned, ...savedWs.owned };
+    world.refreshWorkshopMods();
+  }
   world.reset(false);
   world.state.bestScore = loadBest();
   syncResize();
@@ -150,6 +168,12 @@ function runInteractiveGame() {
     } else if (id === 'bank_pot' && screen === 'play') {
       const paid = world.triggerManualBank();
       if (paid > 0) announce(`Banked ${paid} points.`);
+    } else if (id.startsWith('buy_upgrade:')) {
+      const upgId = id.slice('buy_upgrade:'.length);
+      if (world.purchaseUpgrade(upgId)) {
+        saveWorkshop(world.state.forgeIngots, world.state.workshopOwned);
+        announce(`Installed Foundry Workshop upgrade: ${upgId}.`);
+      }
     }
   }
 
@@ -214,7 +238,8 @@ function runInteractiveGame() {
             .slice(0, 3);
           world.state.hallOfFame = nextHof;
           saveHallOfFame(nextHof);
-          announce(`Match debrief. Final score ${world.state.rules.score}.`);
+          saveWorkshop(world.state.forgeIngots, world.state.workshopOwned);
+          announce(`Foundry Ledger complete. Final score ${world.state.rules.score}.`);
         }
       }
     } else {
@@ -226,7 +251,6 @@ function runInteractiveGame() {
       hover: input.getHover(),
       audioMuted: audio.isMuted(),
       showRules,
-      projectPoint: scene3d.projectPlayfieldPoint,
     });
     input.setInteractiveButtons(buttons);
   }

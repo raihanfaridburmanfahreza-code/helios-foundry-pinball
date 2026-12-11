@@ -1,9 +1,9 @@
-// True 3D WebGL Full-Bleed Super-Widebody Pinball Renderer (Three.js):
-// Living Art-Deco Solar Foundry Hall (vaulted gantry arches, 4 flanking Tesla Arc Pylons,
-// rising molten embers), Sculpted 3D Solar Gyro Crown Topper, Twin Shoulder Plasma Sconces,
-// illuminated chevron-frieze cabinet walls, pitch-dark glossy playfield, Rotating 3D Solar
-// Reactor Core centerpiece, Chrome Turbine Bumpers, Dual Wireform Sky-Ramps w/ chase LEDs
-// & 3D portal arches, Pop-Up Cyan MAG-POST drain shield, and liquid-chrome pinballs.
+// True 3D WebGL Bespoke Sculpted Widebody Pinball Renderer (Three.js — V4 Endgame):
+// 1) 3D Multi-Ring Brass Solar Astrolabe Core w/ 8 articulated opening brass iris petals over molten pit;
+// 2) Upper-Deck Living Automaton: Tilting Molten Foundry Crucible pouring plasma stream & sparks;
+// 3) Elevated 3-Ball Glass & Brass Vault Lock Tube displaying physically locked steel pinballs;
+// 4) Sculpted Ribbed Brass Tesla-Coil Bumpers, Brass Piston-Anvil Slingshots, Brass-Inlaid Flippers;
+// 5) Grounded Art-Deco Foundry Cathedral Pillars/Arches & riveted floor (zero floating obelisks!).
 
 import * as THREE from '../vendor/three.min.js';
 import {
@@ -28,7 +28,9 @@ import {
   createCabinetFriezeTexture,
   createCoreLensTexture,
   createFloorAlphaTexture,
+  createFoundryFloorTexture,
   createLiveDmdTexture,
+  createMoltenSurfaceTexture,
   createPlayfieldTexture,
   createRampSignTexture,
   createSlingshotTexture,
@@ -47,17 +49,17 @@ function toWorld(px, py, pz = 0) {
 
 function buildExtrudedFlipperGeo(def) {
   const L = def.length * WORLD_SCALE_X;
-  const r0 = def.baseRadius * WORLD_SCALE * 1.18;
-  const r1 = def.tipRadius * WORLD_SCALE * 1.2;
+  const r0 = def.baseRadius * WORLD_SCALE * 1.22;
+  const r1 = def.tipRadius * WORLD_SCALE * 1.24;
   const shape = new THREE.Shape();
   shape.absarc(0, 0, r0, Math.PI * 0.5, Math.PI * 1.5, false);
   shape.absarc(L, 0, r1, -Math.PI * 0.5, Math.PI * 0.5, false);
   shape.closePath();
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.40,
+    depth: 0.44,
     bevelEnabled: true,
-    bevelThickness: 0.06,
-    bevelSize: 0.05,
+    bevelThickness: 0.065,
+    bevelSize: 0.055,
     bevelSegments: 2,
   });
   geo.rotateX(-Math.PI * 0.5);
@@ -108,7 +110,7 @@ export function createScene3D(webglCanvas, geometry) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.22;
+  renderer.toneMappingExposure = 1.24;
 
   const scene = new THREE.Scene();
   scene.environment = createStudioEnvMap(renderer);
@@ -123,23 +125,24 @@ export function createScene3D(webglCanvas, geometry) {
 
   const lightingRig = createLightingRig(scene, playfieldGroup, toWorld, geometry);
 
-  // Commercial-Grade PBR Materials
-  const woodMat = new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.34, metalness: 0.22 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xf2c254, roughness: 0.18, metalness: 0.92, envMapIntensity: 1.4 });
-  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x141b2c, roughness: 0.28, metalness: 0.84 });
-  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf6faff, roughness: 0.04, metalness: 0.97, envMapIntensity: 1.75 });
+  // Commercial PBR Materials
+  const woodMat = new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.34, metalness: 0.24 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xf4c454, roughness: 0.17, metalness: 0.93, envMapIntensity: 1.5 });
+  const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97334, roughness: 0.22, metalness: 0.90, envMapIntensity: 1.4 });
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x131a2a, roughness: 0.28, metalness: 0.86 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.04, metalness: 0.97, envMapIntensity: 1.8 });
   const railNeonMat = new THREE.MeshStandardMaterial({ color: 0x24edd0, emissive: 0x24edd0, emissiveIntensity: 2.1, roughness: 0.16 });
   const friezeTex = createCabinetFriezeTexture();
   const friezeMat = new THREE.MeshStandardMaterial({
     map: friezeTex,
     emissiveMap: friezeTex,
     emissive: new THREE.Color(0xffbe42),
-    emissiveIntensity: 0.95,
+    emissiveIntensity: 0.96,
     roughness: 0.28,
     metalness: 0.55,
   });
 
-  // 1. Pitch-Obsidian High-Contrast Lacquered Playfield (low envMap glare -> deep black base!)
+  // 1. Pitch-Obsidian High-Contrast Lacquered Playfield Mural w/ Molten Floor Grates
   const playfieldW = TABLE_WIDTH * WORLD_SCALE_X;
   const playfieldH = TABLE_HEIGHT * WORLD_SCALE_Z;
   const deckMesh = new THREE.Mesh(
@@ -158,7 +161,7 @@ export function createScene3D(webglCanvas, geometry) {
   deckMesh.receiveShadow = true;
   playfieldGroup.add(deckMesh);
 
-  // 2. Sculpted Stepped Widebody Cabinet Sides + Illuminated Art-Deco Chevron Frieze (Top & Sides!)
+  // 2. Sculpted Stepped Widebody Cabinet Sides + Illuminated Art-Deco Chevron Frieze + Lockdown Bar
   const sideH = 2.85;
   const sideThick = 1.04;
   for (const s of [-1, 1]) {
@@ -169,7 +172,6 @@ export function createScene3D(webglCanvas, geometry) {
     wall.receiveShadow = true;
     playfieldGroup.add(wall);
 
-    // Outer & Top illuminated Art-Deco chevron frieze panels (visibly glowing down full cabinet flanks!)
     const frieze = new THREE.Mesh(new THREE.PlaneGeometry(playfieldH + 0.6, 1.38), friezeMat);
     frieze.position.set(s * (playfieldW * 0.5 + sideThick + 0.02), 0.72, 0);
     frieze.rotation.y = s * Math.PI * 0.5;
@@ -182,7 +184,6 @@ export function createScene3D(webglCanvas, geometry) {
     topFrieze.position.set(wallX, 2.04, 0);
     playfieldGroup.add(topFrieze);
 
-    // Stepped brushed-brass top siderail + glowing inner LED trim
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.20, playfieldH + 1.6), brassMat);
     cap.position.set(wallX, 1.92, 0);
     playfieldGroup.add(cap);
@@ -192,7 +193,6 @@ export function createScene3D(webglCanvas, geometry) {
     playfieldGroup.add(neon);
   }
 
-  // 4 Brushed-Chrome Widebody Cabinet Legs
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.48, 4.8, 0.48), chromeMat);
     leg.position.set(sx * (playfieldW * 0.5 + 0.72), -2.5, sz * (playfieldH * 0.5 - 0.7));
@@ -208,7 +208,7 @@ export function createScene3D(webglCanvas, geometry) {
   lockdownTrim.position.set(0, 1.82, playfieldH * 0.5 + 0.28);
   playfieldGroup.add(lockdownTrim);
 
-  // 3. Sleek Widebody 3D Backbox + Super-Bright Translight + Oversized DMD + Sculpted 3D SOLAR GYRO CROWN Topper
+  // 3. Sleek Widebody 3D Backbox + Radiant Translight + Ultra-Bright DMD + Solar Gyro Crown Topper
   const backboxGroup = new THREE.Group();
   backboxGroup.position.set(0, 3.95, -playfieldH * 0.5 - 0.95);
   backboxGroup.rotation.x = -0.08;
@@ -241,10 +241,7 @@ export function createScene3D(webglCanvas, geometry) {
   backboxGroup.add(speakerStrip);
 
   const liveDmd = createLiveDmdTexture();
-  const dmdScreen = new THREE.Mesh(
-    new THREE.PlaneGeometry(10.1, 1.92),
-    new THREE.MeshBasicMaterial({ map: liveDmd.texture })
-  );
+  const dmdScreen = new THREE.Mesh(new THREE.PlaneGeometry(10.1, 1.92), new THREE.MeshBasicMaterial({ map: liveDmd.texture }));
   dmdScreen.position.set(0, -1.52, 1.08);
   backboxGroup.add(dmdScreen);
 
@@ -257,16 +254,13 @@ export function createScene3D(webglCanvas, geometry) {
     backboxGroup.add(spkCone);
   }
 
-  // Sculpted 3D Art-Deco "SOLAR GYRO CROWN" Topper atop the Backbox!
+  // Sculpted 3D Art-Deco "SOLAR GYRO CROWN" Topper
   const topperGroup = new THREE.Group();
   topperGroup.position.set(0, bbH * 0.5 + 0.34, 0.1);
   backboxGroup.add(topperGroup);
-
   const topperPedestal = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.42, 1.35), darkMetalMat);
   topperPedestal.position.y = 0.21;
   topperGroup.add(topperPedestal);
-
-  // 9 Layered Art-Deco sculpted brass sunburst fins fanning across the crown
   for (let i = -4; i <= 4; i += 1) {
     const ang = i * 0.24;
     const finH = 2.05 - Math.abs(i) * 0.18;
@@ -275,51 +269,24 @@ export function createScene3D(webglCanvas, geometry) {
     fin.rotation.z = -ang;
     topperGroup.add(fin);
   }
-
-  // Counter-rotating concentric brass gimbal rings + pulsing molten plasma sun core!
   const gyroOuter = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.095, 12, 36), brassMat);
   gyroOuter.position.y = 1.28;
   topperGroup.add(gyroOuter);
-
   const gyroInner = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.08, 12, 32), chromeMat);
   gyroInner.position.y = 1.28;
   topperGroup.add(gyroInner);
-
-  const topperCoreMat = new THREE.MeshStandardMaterial({
-    color: 0xff8800,
-    emissive: 0xff5a00,
-    emissiveIntensity: 1.65,
-    roughness: 0.16,
-  });
+  const topperCoreMat = new THREE.MeshStandardMaterial({ color: 0xff8800, emissive: 0xff5a00, emissiveIntensity: 1.65, roughness: 0.16 });
   const topperCore = new THREE.Mesh(new THREE.SphereGeometry(0.48, 22, 22), topperCoreMat);
   topperCore.position.y = 1.28;
   topperGroup.add(topperCore);
-
-  const topperHaloMat = new THREE.MeshBasicMaterial({
-    color: 0xffa820,
-    transparent: true,
-    opacity: 0.52,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
+  const topperHaloMat = new THREE.MeshBasicMaterial({ color: 0xffa820, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false });
   const topperHalo = new THREE.Mesh(new THREE.CircleGeometry(1.72, 28), topperHaloMat);
   topperHalo.position.set(0, 1.28, 0.06);
   topperGroup.add(topperHalo);
 
-  // 4. Twin Illuminated Dark-Bronze Foundry Shoulder Plasma Sconces flanking the Backbox!
-  const sconceGlowMat = new THREE.MeshStandardMaterial({
-    color: 0xff7814,
-    emissive: 0xff5808,
-    emissiveIntensity: 1.75,
-    roughness: 0.18,
-  });
-  const sconceHaloMat = new THREE.MeshBasicMaterial({
-    color: 0xff9e32,
-    transparent: true,
-    opacity: 0.48,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
+  // Twin Dark-Bronze Foundry Shoulder Plasma Sconces
+  const sconceGlowMat = new THREE.MeshStandardMaterial({ color: 0xff7814, emissive: 0xff5808, emissiveIntensity: 1.75, roughness: 0.18 });
+  const sconceHaloMat = new THREE.MeshBasicMaterial({ color: 0xff9e32, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false });
   [-1, 1].forEach((side) => {
     const scGrp = new THREE.Group();
     scGrp.position.set(side * (bbW * 0.5 + 0.72), -1.15, 0.45);
@@ -338,14 +305,14 @@ export function createScene3D(webglCanvas, geometry) {
     backboxGroup.add(scGrp);
   });
 
-  // 5. Extruded Playfield Walls, Posts, Hinged Gate & High-Contrast Art-Deco Slingshots
+  // 4. Extruded Playfield Walls, Posts, Wireform Return Habtrails & Brass Piston-Anvil Slingshots!
   for (const w of geometry.walls) {
     const a = toWorld(w.ax, w.ay, 0);
     const b = toWorld(w.bx, w.by, 0);
     const len = a.distanceTo(b);
     if (len < 0.01) continue;
     const isGuide = w.tag === 'inlane' || w.tag === 'orbit_wall' || w.tag === 'rollover_fin';
-    const wallH = isGuide ? 0.46 : 0.68;
+    const wallH = isGuide ? 0.48 : 0.70;
     const wallT = isGuide ? 0.12 : 0.18;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, wallH, wallT), isGuide ? chromeMat : brassMat);
     mesh.position.set((a.x + b.x) * 0.5, wallH * 0.5, (a.z + b.z) * 0.5);
@@ -354,6 +321,16 @@ export function createScene3D(webglCanvas, geometry) {
     mesh.receiveShadow = true;
     playfieldGroup.add(mesh);
   }
+
+  // Sculpted Brushed-Brass Return Wireform Habtrails guiding balls smoothly into Left & Right Inlanes
+  [
+    [[54, 578, 22], [44, 622, 16], [56, 686, 10], [92, 742, 6]],
+    [[436, 578, 22], [446, 622, 16], [434, 686, 10], [398, 742, 6]],
+  ].forEach((curvePts) => {
+    const pts3 = curvePts.map(([px, py, pz]) => toWorld(px, py, pz));
+    const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts3), 24, 0.062, 8, false), brassMat);
+    playfieldGroup.add(rail);
+  });
 
   for (const gate of geometry.oneWayGates) {
     const a = toWorld(gate.ax, gate.ay, 20);
@@ -374,6 +351,7 @@ export function createScene3D(webglCanvas, geometry) {
     playfieldGroup.add(mesh);
   }
 
+  // BESPOKE TOY: Art-Deco Brass Piston-Anvil Slingshots (dark iron anvil + reciprocating brass hydraulic piston!)
   const slingTex = createSlingshotTexture();
   const slingVisuals = geometry.slingshots.map((sl) => {
     const p0 = toWorld(sl.points[0].x, sl.points[0].y, 0);
@@ -384,148 +362,345 @@ export function createScene3D(webglCanvas, geometry) {
     shape.lineTo(p1.x, -p1.z);
     shape.lineTo(p2.x, -p2.z);
     shape.closePath();
-    const sGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.46, bevelEnabled: true, bevelThickness: 0.055, bevelSize: 0.045, bevelSegments: 2 });
+    const sGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.48, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2 });
     sGeo.rotateX(-Math.PI * 0.5);
     const sMat = new THREE.MeshPhysicalMaterial({
       color: 0x26324c,
       map: slingTex,
       emissive: 0xff9824,
-      emissiveIntensity: 0.04,
+      emissiveIntensity: 0.05,
       roughness: 0.18,
       clearcoat: 0.65,
-      envMapIntensity: 0.14,
+      envMapIntensity: 0.16,
     });
     const sMesh = new THREE.Mesh(sGeo, sMat);
     sMesh.position.y = 0.06;
     sMesh.castShadow = true;
     playfieldGroup.add(sMesh);
 
+    // Sculpted brass hydraulic piston assembly seated atop each slingshot anvil!
+    const midX = (p0.x + p1.x + p2.x) / 3;
+    const midZ = (p0.z + p1.z + p2.z) / 3;
+    const pistonGrp = new THREE.Group();
+    pistonGrp.position.set(midX, 0.66, midZ);
+    pistonGrp.rotation.y = -Math.atan2(sl.kicker.ny * WORLD_SCALE_Z, sl.kicker.nx * WORLD_SCALE_X);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.92, 12), brassMat);
+    cyl.rotation.z = Math.PI * 0.5;
+    cyl.position.x = -0.18;
+    pistonGrp.add(cyl);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.045, 8, 16), copperMat);
+    collar.rotation.y = Math.PI * 0.5;
+    collar.position.x = 0.24;
+    pistonGrp.add(collar);
+    const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.72, 10), chromeMat);
+    ram.rotation.z = Math.PI * 0.5;
+    ram.position.x = 0.36;
+    pistonGrp.add(ram);
+    playfieldGroup.add(pistonGrp);
+
     const bandLen = p0.distanceTo(p1);
-    const bandMat = new THREE.MeshStandardMaterial({ color: 0xffe074, emissive: 0xffa628, emissiveIntensity: 1.35, roughness: 0.28 });
-    const band = new THREE.Mesh(new THREE.BoxGeometry(bandLen, 0.28, 0.14), bandMat);
-    band.position.set((p0.x + p1.x) * 0.5, 0.30, (p0.z + p1.z) * 0.5);
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0xffe074, emissive: 0xffa628, emissiveIntensity: 1.45, roughness: 0.26 });
+    const band = new THREE.Mesh(new THREE.BoxGeometry(bandLen, 0.30, 0.15), bandMat);
+    band.position.set((p0.x + p1.x) * 0.5, 0.32, (p0.z + p1.z) * 0.5);
     band.rotation.y = -Math.atan2(p1.z - p0.z, p1.x - p0.x);
     playfieldGroup.add(band);
-    return { sMat, bandMat };
+    return { sMat, bandMat, ram };
   });
 
-  // 6. Signature Centerpiece 3D Toy: Recessed Rotating "SOLAR REACTOR CORE" (dead-center playfield!)
+  // 5. BESPOKE HERO TOY #1: 3D MULTI-RING BRASS SOLAR ASTROLABE CORE w/ 8 OPENING BRASS IRIS PETALS!
   const coreGroup = new THREE.Group();
   const corePos = toWorld(PLAYFIELD_CENTER_X, 505, 0);
   coreGroup.position.set(corePos.x, 0.05, corePos.z);
   playfieldGroup.add(coreGroup);
 
-  const coreOuterRing = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.11, 14, 36), brassMat);
-  coreOuterRing.rotation.x = Math.PI * 0.5;
-  coreOuterRing.position.y = 0.07;
-  coreGroup.add(coreOuterRing);
+  const coreBaseRing = new THREE.Mesh(new THREE.TorusGeometry(1.74, 0.14, 14, 40), darkMetalMat);
+  coreBaseRing.rotation.x = Math.PI * 0.5;
+  coreBaseRing.position.y = 0.08;
+  coreGroup.add(coreBaseRing);
 
-  const corePlasmaMat = new THREE.MeshStandardMaterial({
-    color: 0xffbe3c,
-    emissive: 0xff9a1e,
-    emissiveIntensity: 1.75,
-    roughness: 0.2,
+  const coreBrassRim = new THREE.Mesh(new THREE.TorusGeometry(1.58, 0.11, 14, 40), brassMat);
+  coreBrassRim.rotation.x = Math.PI * 0.5;
+  coreBrassRim.position.y = 0.16;
+  coreGroup.add(coreBrassRim);
+
+  // Recessed blazing molten/plasma core orb + incandescent additive aura (never matte beige/grey!)
+  const moltenTex = createMoltenSurfaceTexture();
+  const lavaOrbMat = new THREE.MeshBasicMaterial({ map: moltenTex, color: 0xffa838 });
+  const lavaOrb = new THREE.Mesh(new THREE.CircleGeometry(1.36, 32), lavaOrbMat);
+  lavaOrb.rotation.x = -Math.PI * 0.5;
+  lavaOrb.position.y = 0.14;
+  coreGroup.add(lavaOrb);
+
+  const coreAuraMat = new THREE.MeshBasicMaterial({
+    color: 0xff7814,
+    transparent: true,
+    opacity: 0.42,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
   });
-  const coreGlowRing = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.065, 10, 32), corePlasmaMat);
+  const coreAura = new THREE.Mesh(new THREE.CircleGeometry(1.88, 32), coreAuraMat);
+  coreAura.rotation.x = -Math.PI * 0.5;
+  coreAura.position.y = 0.16;
+  coreGroup.add(coreAura);
+
+  const corePlasmaMat = new THREE.MeshStandardMaterial({ color: 0xffbe3c, emissive: 0xff9a1e, emissiveIntensity: 1.9, roughness: 0.18 });
+  const coreGlowRing = new THREE.Mesh(new THREE.TorusGeometry(1.24, 0.075, 10, 32), corePlasmaMat);
   coreGlowRing.rotation.x = Math.PI * 0.5;
-  coreGlowRing.position.y = 0.05;
+  coreGlowRing.position.y = 0.12;
   coreGroup.add(coreGlowRing);
 
-  const turbineRotor = new THREE.Group();
-  turbineRotor.position.y = 0.06;
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i / 6) * Math.PI * 2;
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.62), brassMat);
-    blade.position.set(Math.cos(a) * 0.84, 0, Math.sin(a) * 0.84);
-    blade.rotation.y = -a + 0.42;
-    turbineRotor.add(blade);
+  // 8 Physically Articulated Metallic Brass Iris Petals (sleek horizontal shutter blades, zero plastic tabs!)
+  const irisPetalMat = new THREE.MeshStandardMaterial({ color: 0xf4c454, metalness: 0.94, roughness: 0.16, envMapIntensity: 1.5 });
+  const irisPetals = [];
+  for (let i = 0; i < 8; i += 1) {
+    const ang = (i / 8) * Math.PI * 2;
+    const hinge = new THREE.Group();
+    hinge.position.set(Math.cos(ang) * 1.48, 0.24, Math.sin(ang) * 1.48);
+    hinge.rotation.y = -ang;
+    const petal = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.08, 0.36), irisPetalMat);
+    petal.position.x = -0.32;
+    petal.castShadow = true;
+    hinge.add(petal);
+    const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), chromeMat);
+    rivet.position.set(-0.08, 0.055, 0);
+    hinge.add(rivet);
+    coreGroup.add(hinge);
+    irisPetals.push({ hinge, ang });
   }
-  coreGroup.add(turbineRotor);
+
+  // Two Elevated Tilted Counter-Rotating Brass Astrolabe Armillary Rings!
+  const astrolabeRingA = new THREE.Mesh(new THREE.TorusGeometry(1.36, 0.068, 10, 36), brassMat);
+  astrolabeRingA.position.y = 0.56;
+  coreGroup.add(astrolabeRingA);
+  const astrolabeRingB = new THREE.Mesh(new THREE.TorusGeometry(1.04, 0.056, 10, 32), chromeMat);
+  astrolabeRingB.position.y = 0.60;
+  coreGroup.add(astrolabeRingB);
 
   const coreLens = createCoreLensTexture();
-  const coreCenterDisc = new THREE.Mesh(
-    new THREE.CircleGeometry(0.68, 28),
-    new THREE.MeshBasicMaterial({ map: coreLens.texture })
-  );
+  const coreCenterDisc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 28), new THREE.MeshBasicMaterial({ map: coreLens.texture }));
   coreCenterDisc.rotation.x = -Math.PI * 0.5;
-  coreCenterDisc.position.y = 0.08;
+  coreCenterDisc.position.y = 0.28;
   coreGroup.add(coreCenterDisc);
+  const coreCenterRim = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.065, 10, 28), brassMat);
+  coreCenterRim.rotation.x = Math.PI * 0.5;
+  coreCenterRim.position.y = 0.29;
+  coreGroup.add(coreCenterRim);
 
-  // 7. Three Chrome/Brass Turbine 3D Pop Bumpers with Intense Emissive Plasma Rings
+  // 6. BESPOKE HERO TOY #2: LOWERED TILTING MOLTEN FOUNDRY CRUCIBLE (100% BELOW DMD — ZERO BLOCKED DIGITS!)
+  const crucibleAnchor = new THREE.Group();
+  crucibleAnchor.position.copy(toWorld(PLAYFIELD_CENTER_X, 92, 0));
+  playfieldGroup.add(crucibleAnchor);
+
+  // Low heavy riveted brass & dark-iron trunnion stanchions (height 1.15 -> NEVER blocks DMD!)
+  [-1.38, 1.38].forEach((gx) => {
+    const legA = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.25, 0.32), darkMetalMat);
+    legA.position.set(gx, 0.62, -0.16);
+    legA.rotation.x = 0.14;
+    crucibleAnchor.add(legA);
+    const legB = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.25, 0.32), darkMetalMat);
+    legB.position.set(gx, 0.62, 0.16);
+    legB.rotation.x = -0.14;
+    crucibleAnchor.add(legB);
+    const gear = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.07, 8, 16), brassMat);
+    gear.rotation.y = Math.PI * 0.5;
+    gear.position.set(gx * 1.05, 1.18, 0);
+    crucibleAnchor.add(gear);
+  });
+  const trunnionAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 3.05, 12), chromeMat);
+  trunnionAxle.rotation.z = Math.PI * 0.5;
+  trunnionAxle.position.y = 1.18;
+  crucibleAnchor.add(trunnionAxle);
+
+  // Open-top Sculpted Molten Foundry Crucible Bowl w/ BLAZING MOLTEN LAVA INTERIOR (no black lid!)
+  const cruciblePivot = new THREE.Group();
+  cruciblePivot.position.set(0, 1.18, 0);
+  crucibleAnchor.add(cruciblePivot);
+
+  const crucibleBowl = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 0.72, 0.92, 22, 1, true), darkMetalMat);
+  crucibleBowl.castShadow = true;
+  cruciblePivot.add(crucibleBowl);
+  const crucibleBottom = new THREE.Mesh(new THREE.CircleGeometry(0.72, 20), darkMetalMat);
+  crucibleBottom.rotation.x = Math.PI * 0.5;
+  crucibleBottom.position.y = -0.45;
+  cruciblePivot.add(crucibleBottom);
+  [-0.24, 0.14, 0.44].forEach((ry, ri) => {
+    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.84 + ri * 0.12, 0.068, 8, 24), brassMat);
+    hoop.rotation.x = Math.PI * 0.5;
+    hoop.position.y = ry;
+    cruciblePivot.add(hoop);
+  });
+  const spout = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 0.72), brassMat);
+  spout.position.set(0, 0.36, 1.02);
+  spout.rotation.x = 0.24;
+  cruciblePivot.add(spout);
+
+  // Blazing glowing molten surface seated cleanly right inside the open crucible mouth!
+  const moltenPoolMat = new THREE.MeshBasicMaterial({ map: moltenTex, color: 0xffdf78, side: THREE.DoubleSide });
+  const moltenPool = new THREE.Mesh(new THREE.CircleGeometry(1.02, 24), moltenPoolMat);
+  moltenPool.rotation.x = -Math.PI * 0.5;
+  moltenPool.position.y = 0.42;
+  cruciblePivot.add(moltenPool);
+
+  const crucibleAuraMat = new THREE.MeshBasicMaterial({
+    color: 0xffa824,
+    transparent: true,
+    opacity: 0.48,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const crucibleAura = new THREE.Mesh(new THREE.CircleGeometry(1.38, 24), crucibleAuraMat);
+  crucibleAura.rotation.x = -Math.PI * 0.5;
+  crucibleAura.position.y = 0.45;
+  cruciblePivot.add(crucibleAura);
+
+  // Luminous Molten Pouring Stream cascading down from the spout!
+  const pourStreamMat = new THREE.MeshBasicMaterial({
+    color: 0xffce44,
+    transparent: true,
+    opacity: 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const pourStream = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.32, 1.48, 12), pourStreamMat);
+  pourStream.position.set(0, 0.72, 1.38);
+  crucibleAnchor.add(pourStream);
+
+  // 7. BESPOKE HERO TOY #3: CRYSTAL-CLEAR ELEVATED 3-BALL GLASS & BRASS VAULT LOCK TUBE!
+  const tubeStart = toWorld(142, 224, 24);
+  const tubeEnd = toWorld(98, 126, 62);
+  const tubeVec = new THREE.Vector3().subVectors(tubeEnd, tubeStart);
+  const tubeLen = tubeVec.length();
+  const tubeGrp = new THREE.Group();
+  tubeGrp.position.copy(tubeStart).addScaledVector(tubeVec, 0.5);
+  tubeGrp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tubeVec.clone().normalize());
+  playfieldGroup.add(tubeGrp);
+
+  const glassTubeMat = new THREE.MeshPhysicalMaterial({
+    color: 0x70f8ff,
+    emissive: 0x00d8ff,
+    emissiveIntensity: 0.32,
+    roughness: 0.04,
+    metalness: 0.08,
+    transparent: true,
+    opacity: 0.22,
+  });
+  tubeGrp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, tubeLen, 20, 1, true), glassTubeMat));
+  // Crisp glass specular streak ribs along the crystal barrel
+  const glassStreakMat = new THREE.MeshBasicMaterial({ color: 0xb8fcff, transparent: true, opacity: 0.68 });
+  [-0.58, 0.58].forEach((sx) => {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.055, tubeLen, 0.055), glassStreakMat);
+    rib.position.set(sx, 0, 0.16);
+    tubeGrp.add(rib);
+  });
+
+  [-0.47, -0.15, 0.16, 0.47].forEach((f) => {
+    const col = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.072, 10, 24), brassMat);
+    col.rotation.x = Math.PI * 0.5;
+    col.position.y = f * tubeLen;
+    tubeGrp.add(col);
+  });
+  [tubeStart, tubeEnd].forEach((endPt) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, Math.max(0.5, endPt.y), 10), brassMat);
+    leg.position.set(endPt.x, endPt.y * 0.5, endPt.z);
+    playfieldGroup.add(leg);
+  });
+
+  // 3 Bright Mirror-Chrome Steel Balls + Glowing Cyan/Gold Cradle Rings INSIDE the Glass Vault Tube!
+  const lockedBallMat = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    emissive: 0x6280a8,
+    emissiveIntensity: 0.65,
+    metalness: 0.96,
+    roughness: 0.02,
+    clearcoat: 1.0,
+    envMapIntensity: 2.8,
+  });
+  const lockedRingMat = new THREE.MeshBasicMaterial({ color: 0x3cf8ff });
+  const lockedTubeBalls = [0, 1, 2].map((idx) => {
+    const bGrp = new THREE.Group();
+    bGrp.position.y = (-0.30 + idx * 0.30) * tubeLen;
+    const mb = new THREE.Mesh(new THREE.SphereGeometry(0.49, 24, 24), lockedBallMat);
+    bGrp.add(mb);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.052, 8, 22), lockedRingMat);
+    halo.rotation.x = Math.PI * 0.5;
+    halo.position.y = -0.22;
+    bGrp.add(halo);
+    bGrp.visible = false;
+    tubeGrp.add(bGrp);
+    return bGrp;
+  });
+
+  // 8. BESPOKE HERO TOY #4: SCULPTED RIBBED BRASS TURBINE / TESLA-COIL POP BUMPERS!
   const bumperEntries = geometry.bumpers.map((b, i) => {
     const grp = new THREE.Group();
     const pos = toWorld(b.x, b.y, 0);
     grp.position.set(pos.x, 0, pos.z);
-    const r = b.r * WORLD_SCALE * 1.12;
+    const r = b.r * WORLD_SCALE * 1.15;
     const initHex = LIGHTING_MODES.classic.bumperColors[i];
 
-    const floorHaloMat = new THREE.MeshBasicMaterial({
-      color: initHex,
-      transparent: true,
-      opacity: 0.34,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const floorHalo = new THREE.Mesh(new THREE.CircleGeometry(r * 1.95, 28), floorHaloMat);
+    const floorHaloMat = new THREE.MeshBasicMaterial({ color: initHex, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false });
+    const floorHalo = new THREE.Mesh(new THREE.CircleGeometry(r * 2.0, 28), floorHaloMat);
     floorHalo.rotation.x = -Math.PI * 0.5;
     floorHalo.position.y = 0.02;
     grp.add(floorHalo);
 
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.18, 0.18, 28), chromeMat);
-    skirt.position.y = 0.09;
+    // Flared machined chrome skirt
+    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.22, 0.20, 28), chromeMat);
+    skirt.position.y = 0.10;
     grp.add(skirt);
 
-    const glowMat = new THREE.MeshStandardMaterial({
-      color: initHex,
-      emissive: initHex,
-      emissiveIntensity: 1.55,
-      roughness: 0.16,
-    });
-    const ringBody = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.88, r * 0.96, 0.48, 24), glowMat);
-    ringBody.position.y = 0.40;
+    // Glowing plasma glass core cylinder
+    const glowMat = new THREE.MeshStandardMaterial({ color: initHex, emissive: initHex, emissiveIntensity: 1.75, roughness: 0.14 });
+    const ringBody = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.78, r * 0.86, 0.62, 24), glowMat);
+    ringBody.position.y = 0.46;
     ringBody.castShadow = true;
     grp.add(ringBody);
 
-    // 6 Sculpted Chrome Turbine Fins around the glowing plasma core!
+    // 3 Stacked Ribbed Copper Tesla Induction Coils wrapping the glowing glass core!
+    [0.26, 0.46, 0.66].forEach((cy) => {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(r * 0.90, 0.058, 8, 28), copperMat);
+      coil.rotation.x = Math.PI * 0.5;
+      coil.position.y = cy;
+      grp.add(coil);
+    });
+
+    // 6 Sculpted Angled Brass Turbine Blades gripping the cylinder
     for (let f = 0; f < 6; f += 1) {
       const ang = (f / 6) * Math.PI * 2;
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.44, 0.24), chromeMat);
-      fin.position.set(Math.cos(ang) * r * 0.94, 0.40, Math.sin(ang) * r * 0.94);
-      fin.rotation.y = -ang;
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.58, 0.28), brassMat);
+      fin.position.set(Math.cos(ang) * r * 0.94, 0.46, Math.sin(ang) * r * 0.94);
+      fin.rotation.y = -ang + 0.25;
       grp.add(fin);
     }
 
     const capTex = createBumperCapTexture(b.label, initHex);
-    const capSideMat = new THREE.MeshStandardMaterial({ color: 0xf0c256, metalness: 0.9, roughness: 0.18 });
-    const capTopMat = new THREE.MeshStandardMaterial({
-      map: capTex,
-      emissive: initHex,
-      emissiveIntensity: 0.16,
-      roughness: 0.28,
-      metalness: 0.18,
-      envMapIntensity: 0.28,
-    });
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.98, r * 0.94, 0.24, 28), [capSideMat, capTopMat, capSideMat]);
-    cap.position.y = 0.74;
+    const capSideMat = new THREE.MeshStandardMaterial({ color: 0xf2c254, metalness: 0.92, roughness: 0.16 });
+    const capTopMat = new THREE.MeshStandardMaterial({ map: capTex, emissive: initHex, emissiveIntensity: 0.18, roughness: 0.26, metalness: 0.18, envMapIntensity: 0.28 });
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.0, r * 0.95, 0.24, 28), [capSideMat, capTopMat, capSideMat]);
+    cap.position.y = 0.86;
     cap.castShadow = true;
     grp.add(cap);
 
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(r * 0.98, 0.065, 10, 28), brassMat);
+    // Sculpted Tesla Brass Crown Collar + Central Lightning Finial Spike!
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(r * 1.02, 0.068, 10, 28), brassMat);
     collar.rotation.x = Math.PI * 0.5;
-    collar.position.y = 0.78;
+    collar.position.y = 0.92;
     grp.add(collar);
+    const finial = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 10), chromeMat);
+    finial.position.y = 1.12;
+    grp.add(finial);
 
     playfieldGroup.add(grp);
     return { grp, glowMat, capMat: capTopMat, floorHaloMat };
   });
 
-  // 8. Two Metallic Dual-Wireform Sky-Ramps with Animated Chase LEDs & 3D Archway Signs!
+  // 9. Twin Metallic Dual-Wireform Sky-Ramps w/ Chase LEDs & Double-Sided Backlit Marquee Portals
   const rampVisuals = geometry.ramps.map((ramp, rIdx) => {
     const colHex = rIdx === 0 ? LIGHTING_MODES.classic.rampLeft : LIGHTING_MODES.classic.rampRight;
     const bedMat = new THREE.MeshPhysicalMaterial({
       color: colHex,
       emissive: colHex,
-      emissiveIntensity: 0.34,
+      emissiveIntensity: 0.36,
       roughness: 0.08,
       metalness: 0.22,
       transparent: true,
@@ -555,19 +730,16 @@ export function createScene3D(webglCanvas, geometry) {
       rightLow.push(toWorld(cur.x - nx, cur.y - ny, cur.z + 3.5));
     }
 
-    // Gleaming mirror-chrome upper rails + vivid glowing neon LED guide rails!
     const ledRailMat = new THREE.MeshBasicMaterial({ color: colHex });
     for (const pts of [leftTop, rightTop]) {
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 52, 0.082, 8, false), chromeMat);
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 52, 0.084, 8, false), chromeMat);
       tube.castShadow = true;
       playfieldGroup.add(tube);
     }
     for (const pts of [leftLow, rightLow]) {
-      const wire = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.072, 8, false), ledRailMat);
-      playfieldGroup.add(wire);
+      playfieldGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.072, 8, false), ledRailMat));
     }
 
-    // 14 Bright Animated Chase LED Chevrons running along the ramp centerline!
     const chaseNodes = [];
     for (let k = 0; k < 14; k += 1) {
       const si = Math.min(ramp.spline.length - 2, Math.floor(((k + 0.4) / 14) * (ramp.spline.length - 3)));
@@ -579,7 +751,6 @@ export function createScene3D(webglCanvas, geometry) {
       chaseNodes.push({ mesh: node, mat: cMat, phase: k / 14 });
     }
 
-    // Vertical brass support stanchions
     [10, 24, 38, 52].forEach((si) => {
       if (si >= ramp.spline.length) return;
       const pt = ramp.spline[si];
@@ -590,19 +761,16 @@ export function createScene3D(webglCanvas, geometry) {
       playfieldGroup.add(post);
     });
 
-    // Physical 3D Illuminated Entrance Portal Arch + Double-Sided Backlit Marquee ("SPIRAL" / "SKY-BRIDGE")
     const mA = leftTop[1];
     const mB = rightTop[1];
     const archW = mA.distanceTo(mB) + 0.55;
-    const midX = (mA.x + mB.x) * 0.5;
-    const midZ = (mA.z + mB.z) * 0.5;
     const signTex = createRampSignTexture(ramp.shortLabel, colHex);
     const signFaceMat = new THREE.MeshBasicMaterial({ map: signTex });
     const signBox = new THREE.Mesh(
       new THREE.BoxGeometry(archW, 0.72, 0.16),
       [brassMat, brassMat, brassMat, brassMat, signFaceMat, signFaceMat]
     );
-    signBox.position.set(midX, 1.38, midZ);
+    signBox.position.set((mA.x + mB.x) * 0.5, 1.38, (mA.z + mB.z) * 0.5);
     signBox.rotation.y = rIdx === 0 ? 0.18 : -0.18;
     signBox.rotation.x = -0.22;
     playfieldGroup.add(signBox);
@@ -610,7 +778,7 @@ export function createScene3D(webglCanvas, geometry) {
     return { bedMat, ledRailMat, chaseNodes };
   });
 
-  // 9. Blazing Emissive Neon Drop & Standup Target Banks
+  // 10. Blazing Neon Drop & Standup Target Banks + Spinner + Lock Vault + Sleek MAG-POST
   const dropMeshes = geometry.dropTargets.map((dt) => {
     const a = toWorld(dt.ax, dt.ay, 0);
     const b = toWorld(dt.bx, dt.by, 0);
@@ -626,16 +794,15 @@ export function createScene3D(webglCanvas, geometry) {
   const standupMeshes = geometry.standupTargets.map((st) => {
     const a = toWorld(st.ax, st.ay, 0);
     const b = toWorld(st.bx, st.by, 0);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x1ef6d8, emissive: 0x10e8c8, emissiveIntensity: 1.35, roughness: 0.18 });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(a.distanceTo(b), 0.64, 0.28), mat);
-    mesh.position.set((a.x + b.x) * 0.5, 0.32, (a.z + b.z) * 0.5);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x1ef6d8, emissive: 0x10e8c8, emissiveIntensity: 1.45, roughness: 0.18 });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(a.distanceTo(b), 0.66, 0.28), mat);
+    mesh.position.set((a.x + b.x) * 0.5, 0.33, (a.z + b.z) * 0.5);
     mesh.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
     mesh.castShadow = true;
     playfieldGroup.add(mesh);
     return { mesh, mat };
   });
 
-  // 10. Brass Spinner, Reactor Lock Vault & Physical 3D Center Pop-Up "HEAT SHIELD" Drain Post!
   const spinnerPlate = new THREE.Mesh(new THREE.BoxGeometry(geometry.spinner.width * WORLD_SCALE_X * 0.88, 0.46, 0.05), brassMat);
   spinnerPlate.position.copy(toWorld(geometry.spinner.x, geometry.spinner.y, 18));
   playfieldGroup.add(spinnerPlate);
@@ -645,95 +812,92 @@ export function createScene3D(webglCanvas, geometry) {
   vaultRing.rotation.x = Math.PI * 0.5;
   vaultRing.position.set(lvPos.x, 0.10, lvPos.z);
   playfieldGroup.add(vaultRing);
-
   const vaultCoreMat = new THREE.MeshStandardMaterial({ color: 0x2cf4ff, emissive: 0x2cf4ff, emissiveIntensity: 2.3 });
   const vaultCore = new THREE.Mesh(new THREE.TorusGeometry(geometry.lockVault.r * WORLD_SCALE * 0.66, 0.068, 10, 24), vaultCoreMat);
   vaultCore.rotation.x = Math.PI * 0.5;
   vaultCore.position.set(lvPos.x, 0.16, lvPos.z);
   playfieldGroup.add(vaultCore);
 
-  // Sleek Dark-Chrome Hydraulic Center Drain Post topped with Electric-Cyan Plasma Ring!
+  // Sleek Machined Dark-Chrome Center Drain Post w/ Glowing Electric-Cyan Plasma Ring Cap
   const cpGroup = new THREE.Group();
   const cpWorld = toWorld(geometry.centerPost.x, geometry.centerPost.y, 0);
   cpGroup.position.set(cpWorld.x, 0, cpWorld.z);
-  const cpBaseRing = new THREE.Mesh(new THREE.TorusGeometry(0.40, 0.06, 10, 24), brassMat);
+  const cpBaseRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.065, 10, 24), brassMat);
   cpBaseRing.rotation.x = Math.PI * 0.5;
   cpBaseRing.position.y = 0.04;
   cpGroup.add(cpBaseRing);
-
   const cpBodyMat = new THREE.MeshStandardMaterial({ color: 0x182236, metalness: 0.92, roughness: 0.14 });
-  const cpPylon = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.68, 20), cpBodyMat);
-  cpPylon.position.y = 0.34;
+  const cpPylon = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.31, 0.72, 20), cpBodyMat);
+  cpPylon.position.y = 0.36;
   cpPylon.castShadow = true;
   cpGroup.add(cpPylon);
-
-  const cpMat = new THREE.MeshStandardMaterial({ color: 0x00e8ff, emissive: 0x00d8ff, emissiveIntensity: 1.55, roughness: 0.12 });
-  const cpCap = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.085, 12, 24), cpMat);
+  const cpMat = new THREE.MeshStandardMaterial({ color: 0x00e8ff, emissive: 0x00d8ff, emissiveIntensity: 1.65, roughness: 0.12 });
+  const cpCap = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.09, 12, 24), cpMat);
   cpCap.rotation.x = Math.PI * 0.5;
-  cpCap.position.y = 0.68;
+  cpCap.position.y = 0.72;
   cpGroup.add(cpCap);
-
-  const cpHaloMat = new THREE.MeshBasicMaterial({
-    color: 0x00e8ff,
-    transparent: true,
-    opacity: 0.65,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const cpHalo = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.78, 24), cpHaloMat);
+  const cpHaloMat = new THREE.MeshBasicMaterial({ color: 0x00e8ff, transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending, depthWrite: false });
+  const cpHalo = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.84, 24), cpHaloMat);
   cpHalo.rotation.x = -Math.PI * 0.5;
   cpHalo.position.y = 0.03;
   cpGroup.add(cpHalo);
   playfieldGroup.add(cpGroup);
 
-  // 11. Oversized Sculpted 3D Beveled Mechanical Flippers (exact widebody aim!)
+  // 11. BESPOKE HERO TOY #5: BRASS-INLAID ART-DECO FLIPPERS w/ Glowing Thermal Spine & Bolted Brass Gear Cap!
+  const thermalStripMat = new THREE.MeshStandardMaterial({ color: 0xffd864, emissive: 0xff941c, emissiveIntensity: 1.75, roughness: 0.18 });
   const flipperPivots = geometry.flippers.map((def) => {
     const pivot = new THREE.Group();
     const pos = toWorld(def.pivotX, def.pivotY, 0);
     pivot.position.set(pos.x, 0.06, pos.z);
+    const L = def.length * WORLD_SCALE_X;
 
     const outerMesh = new THREE.Mesh(
       buildExtrudedFlipperGeo(def),
-      new THREE.MeshStandardMaterial({ color: 0xeb2c22, roughness: 0.24, metalness: 0.16 })
+      new THREE.MeshStandardMaterial({ color: 0xdc261c, roughness: 0.24, metalness: 0.18 })
     );
     outerMesh.castShadow = true;
     pivot.add(outerMesh);
 
     const innerMesh = new THREE.Mesh(
       buildExtrudedFlipperGeo(def),
-      new THREE.MeshPhysicalMaterial({ color: 0xfffaf0, roughness: 0.10, metalness: 0.14, clearcoat: 1.0 })
+      new THREE.MeshPhysicalMaterial({ color: 0x161d2e, roughness: 0.14, metalness: 0.52, clearcoat: 1.0 })
     );
-    innerMesh.scale.set(0.95, 1.10, 0.70);
+    innerMesh.scale.set(0.95, 1.08, 0.70);
     innerMesh.position.y = 0.04;
     pivot.add(innerMesh);
 
-    const capBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.52, 14), brassMat);
-    capBolt.position.y = 0.26;
+    // Sculpted Brushed-Brass Art-Deco Spine Ridge + Glowing Thermal Energy Line inlaid along flipper top!
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(L * 0.84, 0.10, 0.14), brassMat);
+    spine.position.set(L * 0.45, 0.52, 0);
+    pivot.add(spine);
+
+    const thermal = new THREE.Mesh(new THREE.BoxGeometry(L * 0.78, 0.06, 0.055), thermalStripMat);
+    thermal.position.set(L * 0.45, 0.57, 0);
+    pivot.add(thermal);
+
+    const capGear = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.06, 8, 18), brassMat);
+    capGear.rotation.x = Math.PI * 0.5;
+    capGear.position.y = 0.54;
+    pivot.add(capGear);
+    const capBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.56, 14), chromeMat);
+    capBolt.position.y = 0.28;
     pivot.add(capBolt);
 
-    const fanMat = new THREE.MeshBasicMaterial({
-      color: 0xffe488,
-      transparent: true,
-      opacity: 0.0,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    const fanGeo = new THREE.CircleGeometry(def.length * WORLD_SCALE_X, 16, def.side < 0 ? 0 : -0.95, 0.95);
+    const fanMat = new THREE.MeshBasicMaterial({ color: 0xffe488, transparent: true, opacity: 0.0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const fanGeo = new THREE.CircleGeometry(L, 16, def.side < 0 ? 0 : -0.95, 0.95);
     fanGeo.rotateX(-Math.PI * 0.5);
     const fanMesh = new THREE.Mesh(fanGeo, fanMat);
-    fanMesh.position.y = 0.22;
+    fanMesh.position.y = 0.24;
     pivot.add(fanMesh);
 
     playfieldGroup.add(pivot);
-    return { pivot, def, baseLen: def.length * WORLD_SCALE_X, fanMat };
+    return { pivot, def, baseLen: L, fanMat };
   });
 
-  // 12. Prominent Brass Helical Coiled Spring Plunger (clearly visible lower right!)
+  // 12. Prominent Brass Helical Coiled Spring Plunger
   const plungerGroup = new THREE.Group();
   plungerGroup.position.copy(toWorld(geometry.plunger.laneX, 886, 13));
   playfieldGroup.add(plungerGroup);
-
   const springPts = [];
   for (let i = 0; i <= 56; i += 1) {
     const f = i / 56;
@@ -742,17 +906,14 @@ export function createScene3D(webglCanvas, geometry) {
   }
   const springCoil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(springPts), 64, 0.046, 6, false), brassMat);
   plungerGroup.add(springCoil);
-
   const plungerRod = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 2.4, 12), chromeMat);
   plungerRod.rotation.x = Math.PI * 0.5;
   plungerRod.position.z = -0.7;
   plungerGroup.add(plungerRod);
-
   const plungerTip = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.24, 16), new THREE.MeshStandardMaterial({ color: 0xeb2e24, roughness: 0.3 }));
   plungerTip.rotation.x = Math.PI * 0.5;
   plungerTip.position.z = -1.82;
   plungerGroup.add(plungerTip);
-
   const plungerKnob = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), brassMat);
   plungerKnob.position.z = 0.54;
   plungerGroup.add(plungerKnob);
@@ -768,24 +929,24 @@ export function createScene3D(webglCanvas, geometry) {
     return mat;
   }
   const rolloverHalos = geometry.rollovers.map((ro) => makeInsertHalo(ro.x, ro.y, ro.upper ? 17 : 15, ro.upper ? 0xffd24c : 0x2cf4ff));
-  const lockHalos = [0, 1, 2].map((i) => makeInsertHalo(PLAYFIELD_CENTER_X + (i - 1) * 44, 434, 16, 0x2cf4ff));
+  const lockHalos = [0, 1, 2].map((i) => makeInsertHalo(PLAYFIELD_CENTER_X + (i - 1) * 44, 426, 16, 0x2cf4ff));
   const multHalos = MULTIPLIER_STEPS.slice(1).map((v, i) => {
     const frac = i / 4 - 0.5;
-    return makeInsertHalo(PLAYFIELD_CENTER_X + frac * 182, 628 + Math.abs(frac) * 32, 15, 0xffcc44);
+    return makeInsertHalo(PLAYFIELD_CENTER_X + frac * 186, 624 + Math.abs(frac) * 30, 15, 0xffcc44);
   });
-  const ballSaveHalo = makeInsertHalo(geometry.ballSaveInsert.x, geometry.ballSaveInsert.y, 21, 0xff3b30);
+  const ballSaveHalo = makeInsertHalo(geometry.ballSaveInsert.x, 748, 21, 0xff3b30);
 
-  // 14. Liquid-Silver Mirror-Chrome 3D Steel Pinballs + Crisp Spaced Pearl-Spark Trails
-  const visualBallR = BALL_RADIUS * WORLD_SCALE * 1.32;
+  // 14. Mirror-Chrome 3D Steel Pinballs (bright liquid-silver specular on both ramps & deck!)
+  const visualBallR = BALL_RADIUS * WORLD_SCALE * 1.40;
   const ballGeo = new THREE.SphereGeometry(visualBallR, 30, 30);
   const ballMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
-    emissive: 0x2e3c56,
-    emissiveIntensity: 0.42,
+    emissive: 0x4c6288,
+    emissiveIntensity: 0.58,
     metalness: 0.96,
-    roughness: 0.03,
+    roughness: 0.025,
     clearcoat: 1.0,
-    envMapIntensity: 2.45,
+    envMapIntensity: 2.75,
   });
   const ballPool = Array.from({ length: 4 }, () => {
     const mesh = new THREE.Mesh(ballGeo, ballMat);
@@ -793,22 +954,15 @@ export function createScene3D(webglCanvas, geometry) {
     mesh.visible = false;
     playfieldGroup.add(mesh);
 
-    const rimMat = new THREE.MeshBasicMaterial({ color: 0xffe488, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false });
+    const rimMat = new THREE.MeshBasicMaterial({ color: 0xffe488, transparent: true, opacity: 0.64, blending: THREE.AdditiveBlending, depthWrite: false });
     const rimMesh = new THREE.Mesh(new THREE.CircleGeometry(visualBallR * 1.75, 20), rimMat);
     rimMesh.rotation.x = -Math.PI * 0.5;
     rimMesh.visible = false;
     playfieldGroup.add(rimMesh);
 
-    // 9 Spaced luminous pearl-spark nodes (crisp arcade comet arc, zero opaque caterpillar!)
     const trailDots = Array.from({ length: 9 }, (__, idx) => {
       const f = 1 - idx / 9;
-      const tMat = new THREE.MeshBasicMaterial({
-        color: 0xffe066,
-        transparent: true,
-        opacity: 0.25 + f * 0.7,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      });
+      const tMat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.25 + f * 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
       const tMesh = new THREE.Mesh(new THREE.SphereGeometry(visualBallR * (0.16 + 0.34 * f), 10, 10), tMat);
       tMesh.visible = false;
       playfieldGroup.add(tMesh);
@@ -826,7 +980,7 @@ export function createScene3D(webglCanvas, geometry) {
     playfieldGroup.add(mesh);
     return { mesh, mat };
   });
-  const sparkGeo = new THREE.SphereGeometry(0.13, 6, 6);
+  const sparkGeo = new THREE.SphereGeometry(0.14, 6, 6);
   const sparkPool = Array.from({ length: 64 }, () => {
     const mat = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 1, blending: THREE.AdditiveBlending });
     const mesh = new THREE.Mesh(sparkGeo, mat);
@@ -835,15 +989,16 @@ export function createScene3D(webglCanvas, geometry) {
     return { mesh, mat };
   });
 
-  // 16. LIVING ART-DECO SOLAR FOUNDRY HALL 3D ENVIRONMENT (Deep Obsidian Floor + Sleek Dark-Bronze Lanterns!)
+  // 16. GROUNDED ART-DECO FOUNDRY CATHEDRAL (Riveted Floor + Grounded Pillars + Vaulted Arches + Furnace Shafts!)
   const floorAlpha = createFloorAlphaTexture();
   const floorMesh = new THREE.Mesh(
-    new THREE.CircleGeometry(46, 56),
+    new THREE.CircleGeometry(50, 56),
     new THREE.MeshStandardMaterial({
-      color: 0x03050b,
-      roughness: 0.78,
-      metalness: 0.04,
-      envMapIntensity: 0.03,
+      map: createFoundryFloorTexture(),
+      color: 0x243044,
+      roughness: 0.72,
+      metalness: 0.16,
+      envMapIntensity: 0.05,
       alphaMap: floorAlpha,
       transparent: true,
       depthWrite: false,
@@ -854,56 +1009,54 @@ export function createScene3D(webglCanvas, geometry) {
   floorMesh.receiveShadow = true;
   scene.add(floorMesh);
 
-  // 3 Vaulted Industrial Art-Deco Foundry Gantry Arches receding behind the cabinet
-  const archRibMat = new THREE.MeshStandardMaterial({ color: 0x0b101d, roughness: 0.48, metalness: 0.76 });
-  const archGlowMat = new THREE.MeshBasicMaterial({ color: 0xff8c1e, transparent: true, opacity: 0.42 });
-  [-17, -26, -36].forEach((az, idx) => {
-    const rad = 18.5 + idx * 4.2;
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.52, 8, 36, Math.PI), archRibMat);
-    arch.position.set(0, -3.5, az);
-    scene.add(arch);
-    const glowArc = new THREE.Mesh(new THREE.TorusGeometry(rad - 0.62, 0.09, 6, 36, Math.PI), archGlowMat);
-    glowArc.position.set(0, -3.5, az + 0.15);
-    scene.add(glowArc);
-  });
+  // 3 Grounded Vaulted Art-Deco Foundry Cathedral Arches anchored on fluted iron-and-brass columns!
+  const archRibMat = new THREE.MeshStandardMaterial({ color: 0x0c111e, roughness: 0.44, metalness: 0.78 });
+  const archGlowMat = new THREE.MeshBasicMaterial({ color: 0xff8c1e, transparent: true, opacity: 0.44 });
+  const shaftMat = new THREE.MeshBasicMaterial({ color: 0xff9a2e, transparent: true, opacity: 0.065, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
 
-  // 4 Sleek Dark-Gunmetal & Brass Art-Deco Floor Lanterns (slender glowing amber/cyan inner cores!)
-  const pylonTubeMat = new THREE.MeshStandardMaterial({ color: 0xff7a12, emissive: 0xff5a06, emissiveIntensity: 1.55, roughness: 0.16 });
-  const pylonPoolMat = new THREE.MeshBasicMaterial({ color: 0xff7a18, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false });
   [
-    [-12.6, -3.5], [12.6, -3.5],
-    [-13.4, 6.2], [13.4, 6.2],
-  ].forEach(([px, pz]) => {
-    const pGrp = new THREE.Group();
-    pGrp.position.set(px, -4.2, pz);
-    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 2.2, 10), darkMetalMat);
-    ped.position.y = 1.1;
-    pGrp.add(ped);
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.8, 12), pylonTubeMat);
-    core.position.y = 3.1;
-    pGrp.add(core);
-    // Dark gunmetal cage struts around the glowing lantern glass
-    for (let s = 0; s < 4; s += 1) {
-      const a = (s / 4) * Math.PI * 2 + 0.4;
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.9, 0.06), darkMetalMat);
-      strut.position.set(Math.cos(a) * 0.24, 3.1, Math.sin(a) * 0.24);
-      pGrp.add(strut);
+    { z: -15, rad: 16.2 },
+    { z: -24, rad: 19.6 },
+    { z: -34, rad: 23.2 },
+  ].forEach(({ z, rad }, idx) => {
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.58, 8, 36, Math.PI), archRibMat);
+    arch.position.set(0, -4.2, z);
+    scene.add(arch);
+    const glowArc = new THREE.Mesh(new THREE.TorusGeometry(rad - 0.68, 0.10, 6, 36, Math.PI), archGlowMat);
+    glowArc.position.set(0, -4.2, z + 0.15);
+    scene.add(glowArc);
+
+    // Grounded Cathedral Fluted Columns supporting each arch left & right (ZERO floating posts!)
+    [-1, 1].forEach((side) => {
+      const colGrp = new THREE.Group();
+      colGrp.position.set(side * (rad - 0.4), -4.2, z);
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.4, 2.1), darkMetalMat);
+      plinth.position.y = 0.7;
+      colGrp.add(plinth);
+      const shaftCol = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.84, 10.5, 10), archRibMat);
+      shaftCol.position.y = 5.6;
+      colGrp.add(shaftCol);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.09, 8, 18), brassMat);
+      band.rotation.x = Math.PI * 0.5;
+      band.position.y = 3.2;
+      colGrp.add(band);
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.14, 5.2, 0.16), archGlowMat);
+      slit.position.set(-side * 0.68, 5.2, 0.42);
+      colGrp.add(slit);
+      scene.add(colGrp);
+    });
+
+    if (idx < 2) {
+      [-1, 1].forEach((side) => {
+        const beam = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 20), shaftMat);
+        beam.position.set(side * (11.5 + idx * 3.5), 6.2, z + 1.5);
+        beam.rotation.z = side * 0.24;
+        scene.add(beam);
+      });
     }
-    const collarB = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.05, 8, 18), brassMat);
-    collarB.rotation.x = Math.PI * 0.5;
-    collarB.position.y = 2.2;
-    pGrp.add(collarB);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.55, 8), darkMetalMat);
-    tip.position.y = 4.25;
-    pGrp.add(tip);
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(2.8, 24), pylonPoolMat);
-    pool.rotation.x = -Math.PI * 0.5;
-    pool.position.y = 0.04;
-    pGrp.add(pool);
-    scene.add(pGrp);
   });
 
-  // Rising Warm Molten Ember Particles + Starry Foundry Night Canopy
+  // Rising Warm Molten Ember Particles + Starry Night Canopy
   const emberCount = 64;
   const emberBase = new Float32Array(emberCount * 3);
   const emberPos = new Float32Array(emberCount * 3);
@@ -918,35 +1071,23 @@ export function createScene3D(webglCanvas, geometry) {
   const emberMat = new THREE.PointsMaterial({ color: 0xffb848, size: 0.26, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending });
   scene.add(new THREE.Points(emberGeo, emberMat));
 
-  const starCount = 240;
+  const starCount = 220;
   const starPos = new Float32Array(starCount * 3);
   for (let i = 0; i < starCount; i += 1) {
     const ang = (i * 137.5 * Math.PI) / 180;
     const rad = 24 + (i % 19) * 1.6;
     starPos[i * 3] = Math.cos(ang) * rad;
-    starPos[i * 3 + 1] = 3.5 + (i % 21) * 1.1;
-    starPos[i * 3 + 2] = -26 - (i % 15) * 1.5;
+    starPos[i * 3 + 1] = 4.0 + (i % 21) * 1.1;
+    starPos[i * 3 + 2] = -28 - (i % 15) * 1.5;
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xd0e6ff, size: 0.24, transparent: true, opacity: 0.72 })));
+  scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xd0e6ff, size: 0.24, transparent: true, opacity: 0.68 })));
 
   const camPos = new THREE.Vector3(...CAMERA_PRESETS[0].pos);
   const camLook = new THREE.Vector3(...CAMERA_PRESETS[0].lookAt);
   const targetPos = new THREE.Vector3();
   const targetLook = new THREE.Vector3();
-  const projVec = new THREE.Vector3();
-
-  function projectPlayfieldPoint(px, py, pz = 24) {
-    playfieldGroup.updateMatrixWorld(true);
-    camera.updateMatrixWorld(true);
-    projVec.copy(toWorld(px, py, pz)).applyMatrix4(playfieldGroup.matrixWorld).project(camera);
-    return {
-      x: (projVec.x * 0.5 + 0.5) * LOGICAL_WIDTH,
-      y: (-projVec.y * 0.5 + 0.5) * LOGICAL_HEIGHT,
-      visible: projVec.z < 1,
-    };
-  }
 
   function render(state, dt, instant = false) {
     const mode = LIGHTING_MODES[state.lightingMode] ?? LIGHTING_MODES.classic;
@@ -958,11 +1099,12 @@ export function createScene3D(webglCanvas, geometry) {
     railNeonMat.color.setHex(mode.railGlow);
     railNeonMat.emissive.setHex(mode.railGlow);
     friezeMat.emissive.setHex(mode.sconceColor);
+    thermalStripMat.emissive.setHex(state.lightingMode === 'multiball' ? 0x00f4ff : mode.sconceColor);
     backglassMat.emissive.setHex(
       state.lightingMode === 'multiball' ? 0xc2f2ff : state.lightingMode === 'overdrive' ? 0xffa858 : 0xfff0c8
     );
 
-    // Animate 3D Solar Gyro Crown Topper & Shoulder Sconces & Foundry Arches
+    // Animate Solar Gyro Crown Topper, Shoulder Sconces & Grounded Cathedral
     gyroOuter.rotation.z = state.time * 0.95;
     gyroOuter.rotation.x = Math.sin(state.time * 0.7) * 0.35;
     gyroInner.rotation.y = -state.time * 1.65;
@@ -971,12 +1113,10 @@ export function createScene3D(webglCanvas, geometry) {
     topperHaloMat.color.setHex(mode.sconceColor);
     sconceGlowMat.emissive.setHex(mode.sconceColor);
     sconceHaloMat.color.setHex(mode.sconceColor);
-    pylonTubeMat.emissive.setHex(mode.sconceColor);
-    pylonPoolMat.color.setHex(mode.sconceColor);
     archGlowMat.color.setHex(mode.sconceColor);
+    shaftMat.color.setHex(mode.sconceColor);
     emberMat.color.setHex(state.lightingMode === 'multiball' ? 0x3cf4ff : mode.sconceColor);
 
-    // Animate rising warm foundry embers
     const posArr = emberGeo.attributes.position.array;
     for (let i = 0; i < emberCount; i += 1) {
       const yCycle = ((emberBase[i * 3 + 1] + state.time * (1.2 + (i % 5) * 0.3)) % 16) - 3.5;
@@ -986,13 +1126,47 @@ export function createScene3D(webglCanvas, geometry) {
     }
     emberGeo.attributes.position.needsUpdate = true;
 
-    // Spin Centerpiece 3D Solar Reactor Core proportionally to Forge Heat / Multiball
-    const spinRate = 1.6 + state.rules.heat * 4.5 + (state.rules.multiballActive ? 4.0 : 0);
-    turbineRotor.rotation.y = state.time * spinRate;
+    // Animate Hero Toy #1: 3D Multi-Ring Solar Astrolabe Core + 8 Sleek Metallic Brass Iris Petals!
+    const openFrac = state.astrolabeOpen ?? 0.25;
+    const spinRate = 1.4 + state.rules.heat * 4.0 + (state.rules.multiballActive ? 3.5 : 0);
+    astrolabeRingA.rotation.x = Math.PI * 0.5 + 0.38 * Math.sin(state.time * 1.2);
+    astrolabeRingA.rotation.z = state.time * spinRate * 0.55;
+    astrolabeRingB.rotation.x = Math.PI * 0.5 - 0.45 * Math.cos(state.time * 1.5);
+    astrolabeRingB.rotation.y = -state.time * spinRate * 0.85;
+
+    const coreHex = state.lightingMode === 'multiball' ? 0x3cf8ff : state.lightingMode === 'overdrive' ? 0xff7c24 : 0xffbe42;
+    lavaOrbMat.color.setHex(coreHex);
+    lavaOrb.rotation.z = state.time * 1.2;
+    coreAuraMat.color.setHex(state.lightingMode === 'multiball' ? 0xff2ad8 : state.lightingMode === 'overdrive' ? 0xff4808 : 0xff9a1c);
+    coreAuraMat.opacity = 0.25 + openFrac * 0.48;
     corePlasmaMat.color.setHex(mode.accentColor);
     corePlasmaMat.emissive.setHex(mode.accentColor);
+    for (let i = 0; i < irisPetals.length; i += 1) {
+      const p = irisPetals[i];
+      const rad = 1.36 + openFrac * 0.34;
+      p.hinge.position.set(Math.cos(p.ang) * rad, 0.24, Math.sin(p.ang) * rad);
+      p.hinge.rotation.z = -openFrac * 0.42;
+    }
 
-    // Animate Dual Sky-Ramps (neon edge rails + chase LED nodes shift dramatically per mode!)
+    // Animate Hero Toy #2: Lowered Blazing Molten Foundry Crucible Automaton!
+    const tiltAmt = state.crucibleTilt ?? 0.08;
+    cruciblePivot.rotation.x = tiltAmt;
+    const pourHex = state.lightingMode === 'multiball' ? 0x42f8ff : 0xffdf72;
+    moltenPoolMat.color.setHex(pourHex);
+    moltenPool.rotation.z = state.time * 0.9;
+    crucibleAuraMat.color.setHex(state.lightingMode === 'multiball' ? 0xff2ad8 : 0xff981c);
+    pourStreamMat.color.setHex(pourHex);
+    pourStreamMat.opacity = tiltAmt > 0.22 ? Math.min(0.88, (tiltAmt - 0.18) * 2.2) : 0.0;
+
+    // Animate Hero Toy #3: Crystal-Clear 3-Ball Glass & Brass Vault Lock Tube!
+    const showLocked = state.rules.multiballActive ? 3 : Math.min(3, state.rules.lockedBalls);
+    glassTubeMat.emissive.setHex(state.lightingMode === 'multiball' ? 0xff2ad4 : 0x00e8ff);
+    lockedRingMat.color.setHex(state.lightingMode === 'multiball' ? 0xff4ae0 : 0x3cf8ff);
+    for (let i = 0; i < lockedTubeBalls.length; i += 1) {
+      lockedTubeBalls[i].visible = i < showLocked;
+    }
+
+    // Animate Dual Sky-Ramps
     rampVisuals.forEach((rv, i) => {
       const hex = i === 0 ? mode.rampLeft : mode.rampRight;
       rv.bedMat.color.setHex(hex);
@@ -1000,7 +1174,7 @@ export function createScene3D(webglCanvas, geometry) {
       rv.bedMat.emissiveIntensity = (state.lightingMode === 'classic' ? 0.36 : 0.72) + state.rampFlashes[i] * 1.3;
       rv.ledRailMat.color.setHex(hex);
       rv.chaseNodes.forEach((cn) => {
-        const wave = 0.5 + 0.5 * Math.sin((state.time * 6.5 - cn.phase * 6.28));
+        const wave = 0.5 + 0.5 * Math.sin(state.time * 6.5 - cn.phase * 6.28);
         cn.mat.color.setHex(wave > 0.72 ? 0xffffff : hex);
         cn.mat.opacity = 0.45 + wave * 0.55;
         cn.mesh.scale.setScalar(0.8 + wave * 0.55);
@@ -1012,7 +1186,7 @@ export function createScene3D(webglCanvas, geometry) {
       const hex = mode.bumperColors[i % mode.bumperColors.length];
       be.glowMat.color.setHex(hex);
       be.glowMat.emissive.setHex(hex);
-      be.glowMat.emissiveIntensity = 1.35 + fl * 1.6;
+      be.glowMat.emissiveIntensity = 1.45 + fl * 1.6;
       be.capMat.emissive.setHex(hex);
       be.capMat.emissiveIntensity = 0.14 + fl * 0.24;
       be.floorHaloMat.color.setHex(hex);
@@ -1022,10 +1196,12 @@ export function createScene3D(webglCanvas, geometry) {
     });
 
     slingVisuals.forEach((sv, i) => {
+      const fl = state.slingFlashes[i];
       sv.sMat.emissive.setHex(mode.accentColor);
-      sv.sMat.emissiveIntensity = 0.04 + state.slingFlashes[i] * 0.95;
+      sv.sMat.emissiveIntensity = 0.05 + fl * 0.95;
       sv.bandMat.emissive.setHex(mode.accentColor);
-      sv.bandMat.emissiveIntensity = 1.45 + state.slingFlashes[i] * 2.0;
+      sv.bandMat.emissiveIntensity = 1.45 + fl * 2.0;
+      sv.ram.position.x = 0.36 + fl * 0.34; // Reciprocating brass hydraulic piston kick!
     });
 
     dropMeshes.forEach((dm, i) => {
@@ -1044,14 +1220,12 @@ export function createScene3D(webglCanvas, geometry) {
     vaultCoreMat.color.setHex(state.lightingMode === 'multiball' ? 0xff4ad8 : 0x2cf4ff);
     vaultCoreMat.emissive.setHex(state.lightingMode === 'multiball' ? 0xff4ad8 : 0x2cf4ff);
 
-    // Center Pop-Up Heat Shield Drain Post elevation
     const raise = state.centerPost ? state.centerPost.raised : 0;
     cpPylon.position.y = -0.36 + raise * 0.72;
-    cpCap.position.y = 0.02 + raise * 0.72;
-    cpMat.emissiveIntensity = 1.2 + raise * (1.8 + (state.centerPost?.flash ?? 0) * 2.0);
-    cpHaloMat.opacity = raise * (0.58 + 0.18 * Math.sin(state.time * 9));
+    cpCap.position.y = 0.02 + raise * 0.70;
+    cpMat.emissiveIntensity = 1.3 + raise * (1.8 + (state.centerPost?.flash ?? 0) * 2.0);
+    cpHaloMat.opacity = raise * (0.62 + 0.18 * Math.sin(state.time * 9));
 
-    // Pixel-exact widebody flipper orientation
     for (let i = 0; i < flipperPivots.length; i += 1) {
       const fp = flipperPivots[i];
       const fl = state.flippers[i];
@@ -1083,7 +1257,6 @@ export function createScene3D(webglCanvas, geometry) {
     const saveLit = state.ballSaveTimer > 0 && !state.tilted && (state.ballSaveTimer > 3.5 || Math.sin(state.time * 18) > 0);
     ballSaveHalo.opacity = saveLit ? 0.94 : 0.0;
 
-    // Mirror-Chrome Steel Pinballs + Sleek Tapered Luminous Spark Trails
     const activeBalls = state.balls.filter((b) => b.active);
     for (let i = 0; i < ballPool.length; i += 1) {
       const slot = ballPool[i];
@@ -1142,7 +1315,7 @@ export function createScene3D(webglCanvas, geometry) {
         const s = sparks[i];
         const f = s.age / s.life;
         sp.mesh.position.copy(toWorld(s.x, s.y, s.z));
-        sp.mesh.scale.setScalar(1.3 - f * 0.85);
+        sp.mesh.scale.setScalar(1.35 - f * 0.85);
         sp.mat.color.setHex(s.color);
         sp.mat.opacity = 1 - f;
         sp.mesh.visible = true;
@@ -1171,5 +1344,5 @@ export function createScene3D(webglCanvas, geometry) {
     camera.updateProjectionMatrix();
   }
 
-  return { render, resize, projectPlayfieldPoint };
+  return { render, resize };
 }

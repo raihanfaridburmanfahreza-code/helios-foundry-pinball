@@ -1,6 +1,6 @@
-// Procedural 100% offline 3D textures: pitch-dark obsidian-indigo high-contrast playfield,
-// chrome-brass turbine bumper caps, Art-Deco cabinet chevron frieze, backlit 3D ramp signs,
-// Solar Reactor Core multiplier lens, radiant backglass, ultra-bright chunky LED DMD & envMap.
+// Procedural 100% offline V4 3D textures: obsidian-brass Art-Deco playfield mural with
+// recessed glowing molten floor grates, ribbed brass turbine caps, riveted foundry floor,
+// cabinet chevron frieze, backlit 3D ramp marquees, molten pour stream, backglass & LED DMD.
 
 import * as THREE from '../vendor/three.min.js';
 import { LIGHTING_MODES, MULTIPLIER_STEPS, PLAYFIELD_CENTER_X, TABLE_HEIGHT, TABLE_WIDTH } from './config.js';
@@ -85,6 +85,63 @@ function drawBakedChevron(ctx, x, y, ang, sz, color) {
   ctx.restore();
 }
 
+/**
+ * Recessed glowing molten lava channel framed by beveled dark-iron diamond grates & brass rivets!
+ */
+function drawMoltenGrate(ctx, x, y, w, h, rot = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+
+  // Glowing molten furnace lava visible beneath the iron bars
+  const lava = ctx.createLinearGradient(-w * 0.5, 0, w * 0.5, 0);
+  lava.addColorStop(0, '#5a1204');
+  lava.addColorStop(0.28, '#ff5208');
+  lava.addColorStop(0.5, '#ffdc64');
+  lava.addColorStop(0.72, '#ff5208');
+  lava.addColorStop(1, '#5a1204');
+  ctx.fillStyle = lava;
+  ctx.shadowColor = '#ff5a0e';
+  ctx.shadowBlur = 24;
+  ctx.beginPath();
+  ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 8);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Heavy diagonal iron grate lattice bars over the magma pit
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 8);
+  ctx.clip();
+  ctx.strokeStyle = '#090e18';
+  ctx.lineWidth = 6;
+  for (let gx = -w; gx < w; gx += 20) {
+    ctx.beginPath();
+    ctx.moveTo(gx, -h * 0.6);
+    ctx.lineTo(gx + h * 0.8, h * 0.6);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(gx, h * 0.6);
+    ctx.lineTo(gx + h * 0.8, -h * 0.6);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Beveled brass rim frame + corner rivets
+  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = '#e6b448';
+  ctx.beginPath();
+  ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 8);
+  ctx.stroke();
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([rx, ry]) => {
+    ctx.beginPath();
+    ctx.arc(rx * (w * 0.5 - 8), ry * (h * 0.5 - 8), 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff0b0';
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
 export function createPlayfieldTexture() {
   const w = 1024;
   const h = Math.round((w * TABLE_HEIGHT) / TABLE_WIDTH);
@@ -95,78 +152,92 @@ export function createPlayfieldTexture() {
   const sx = w / TABLE_WIDTH;
   const sy = h / TABLE_HEIGHT;
 
-  // Deep pitch-obsidian lacquered playfield base (maximum HDR pop for neon inserts & metal!)
+  // Deep obsidian-steel lacquered Art-Deco foundry mural base
   const bg = ctx.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, '#02040a');
-  bg.addColorStop(0.38, '#040814');
-  bg.addColorStop(0.75, '#03060f');
+  bg.addColorStop(0.36, '#050a18');
+  bg.addColorStop(0.74, '#040814');
   bg.addColorStop(1, '#010206');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle dark brushed-steel grain lines
-  ctx.strokeStyle = 'rgba(255, 210, 120, 0.028)';
-  ctx.lineWidth = 1.6;
-  for (let x = 20; x < w; x += 36) {
+  // Riveted brushed-steel floor panel grid lines
+  ctx.strokeStyle = 'rgba(255, 206, 110, 0.045)';
+  ctx.lineWidth = 2;
+  for (let x = 32; x < w; x += 64) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, h);
     ctx.stroke();
   }
+  for (let y = 64; y < h; y += 110) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
 
-  // Radiant Art-Deco Solar Foundry sunburst & gilded astrolabe tracks
+  // Radiant Art-Deco Solar Foundry geometric sunburst & gilded mechanical gear filigree
   const cx = PLAYFIELD_CENTER_X * sx;
   const cy = 505 * sy;
   ctx.save();
   for (let i = 0; i < 32; i += 1) {
     const a0 = (i / 32) * Math.PI * 2;
-    const a1 = ((i + 0.36) / 32) * Math.PI * 2;
+    const a1 = ((i + 0.34) / 32) * Math.PI * 2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
-    ctx.lineTo(cx + Math.cos(a0) * 560, cy + Math.sin(a0) * 560);
-    ctx.lineTo(cx + Math.cos(a1) * 560, cy + Math.sin(a1) * 560);
+    ctx.lineTo(cx + Math.cos(a0) * 580, cy + Math.sin(a0) * 580);
+    ctx.lineTo(cx + Math.cos(a1) * 580, cy + Math.sin(a1) * 580);
     ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 184, 52, 0.14)' : 'rgba(18, 224, 240, 0.075)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 178, 44, 0.16)' : 'rgba(20, 224, 240, 0.08)';
     ctx.fill();
   }
 
-  [124, 206, 300, 404].forEach((r, idx) => {
+  // Stepped Art-Deco brass framing rails & concentric astrolabe arcs
+  [132, 214, 312, 416].forEach((r, idx) => {
     ctx.beginPath();
     for (let s = 0; s <= 48; s += 1) {
       const a = (s / 48) * Math.PI * 2;
-      const tooth = idx === 1 && s % 2 === 0 ? 14 : 0;
+      const tooth = idx === 1 && s % 2 === 0 ? 15 : 0;
       const px = cx + Math.cos(a) * (r + tooth);
       const py = cy + Math.sin(a) * (r + tooth);
       if (s === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
-    ctx.lineWidth = idx === 1 ? 5.5 : 3;
-    ctx.strokeStyle = idx % 2 === 0 ? 'rgba(255, 204, 78, 0.78)' : 'rgba(32, 236, 245, 0.52)';
+    ctx.lineWidth = idx === 1 ? 6 : 3.2;
+    ctx.strokeStyle = idx % 2 === 0 ? 'rgba(255, 206, 82, 0.82)' : 'rgba(34, 238, 248, 0.56)';
     ctx.stroke();
   });
 
-  // Recessed dark pit beneath the physical 3D Rotating Solar Reactor Core
-  const corePit = ctx.createRadialGradient(cx, cy, 14, cx, cy, 108);
-  corePit.addColorStop(0, '#ffae2b');
-  corePit.addColorStop(0.52, '#291506');
+  // Recessed Glowing Molten Lava Floor Grates (signature industrial Foundry craft!)
+  drawMoltenGrate(ctx, 146 * sx, 686 * sy, 108, 36, 0.42);
+  drawMoltenGrate(ctx, 344 * sx, 686 * sy, 108, 36, -0.42);
+  drawMoltenGrate(ctx, PLAYFIELD_CENTER_X * sx, 198 * sy, 132, 34, 0);
+  drawMoltenGrate(ctx, PLAYFIELD_CENTER_X * sx, 694 * sy, 128, 30, 0);
+
+  // Blazing Molten Crucible Pit beneath the 3D Multi-Ring Brass Solar Astrolabe Core
+  const corePit = ctx.createRadialGradient(cx, cy, 12, cx, cy, 126);
+  corePit.addColorStop(0, '#fff4b0');
+  corePit.addColorStop(0.32, '#ff7814');
+  corePit.addColorStop(0.68, '#5a1604');
   corePit.addColorStop(1, '#040814');
   ctx.beginPath();
-  ctx.arc(cx, cy, 108, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 126, 0, Math.PI * 2);
   ctx.fillStyle = corePit;
   ctx.fill();
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 7;
   ctx.strokeStyle = '#ffdf84';
   ctx.stroke();
 
-  // Upper arch gilded filigree framing the turbine bumpers
+  // Upper gilded arch framing the Tesla-Coil Bumpers
   ctx.beginPath();
   ctx.arc(cx, 286 * sy, 355, Math.PI * 1.12, Math.PI * 1.88);
   ctx.lineWidth = 6;
-  ctx.strokeStyle = 'rgba(255, 200, 74, 0.80)';
+  ctx.strokeStyle = 'rgba(255, 200, 74, 0.82)';
   ctx.stroke();
 
-  // High-contrast backlit playfield inserts: H-E-L top + I-O-S lanes + L1-L3 + 2X-8X + SAVE
+  // High-contrast backlit inserts: H-E-L top + I-O-S lanes + L1-L3 + 2X-8X + SAVE
   [['H', 195], ['E', 245], ['L', 295]].forEach(([ch, rx]) => {
     drawBakedInsert(ctx, rx * sx, 126 * sy, 27, '#ffcf44', ch, '#140b02');
   });
@@ -175,31 +246,40 @@ export function createPlayfieldTexture() {
   drawBakedInsert(ctx, 33 * sx, 292 * sy, 22, '#ff9830', 'S', '#160902');
 
   [0, 1, 2].forEach((i) => {
-    drawBakedInsert(ctx, (PLAYFIELD_CENTER_X + (i - 1) * 44) * sx, 434 * sy, 25, '#2cf4ff', `L${i + 1}`, '#04121c');
+    drawBakedInsert(ctx, (PLAYFIELD_CENTER_X + (i - 1) * 44) * sx, 426 * sy, 25, '#2cf4ff', `L${i + 1}`, '#04121c');
   });
   MULTIPLIER_STEPS.slice(1).forEach((val, i) => {
     const frac = i / 4 - 0.5;
-    const mx = (PLAYFIELD_CENTER_X + frac * 182) * sx;
-    const my = (628 + Math.abs(frac) * 32) * sy;
+    const mx = (PLAYFIELD_CENTER_X + frac * 186) * sx;
+    const my = (624 + Math.abs(frac) * 30) * sy;
     drawBakedInsert(ctx, mx, my, 25, '#ffc838', `${val}X`, '#160d02');
   });
-  drawBakedInsert(ctx, PLAYFIELD_CENTER_X * sx, 744 * sy, 31, '#ff352a', 'SAVE', '#ffffff');
+  drawBakedInsert(ctx, PLAYFIELD_CENTER_X * sx, 748 * sy, 31, '#ff352a', 'SAVE', '#ffffff');
 
-  // High-luminance directional chase chevrons into SPIRAL, SKY-BRIDGE, ORBIT & KICKBACK
+  // Diegetic luminous directional chevrons & brass stencil zone markers (ZERO floating HUD pill!)
   for (let k = 0; k < 3; k += 1) {
-    drawBakedChevron(ctx, (124 - k * 6) * sx, (434 - k * 23) * sy, -1.78, 21, '#26f4ff');
-    drawBakedChevron(ctx, (364 + k * 6) * sx, (424 - k * 23) * sy, -1.36, 21, '#ffca3c');
+    drawBakedChevron(ctx, (124 - k * 6) * sx, (434 - k * 23) * sy, -1.78, 22, '#26f4ff');
+    drawBakedChevron(ctx, (364 + k * 6) * sx, (424 - k * 23) * sy, -1.36, 22, '#ffca3c');
   }
   drawBakedChevron(ctx, 34 * sx, 412 * sy, -Math.PI * 0.5, 19, '#2cf4c8');
   drawBakedChevron(ctx, 28 * sx, 706 * sy, -Math.PI * 0.5, 17, '#2cf4ff');
+  drawBakedChevron(ctx, 114 * sx, 258 * sy, -Math.PI * 0.5, 18, '#ffe066');
+
+  // Crisp Art-Deco floor stencils (keep drain zone clean behind MAG-POST — zero split text!)
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `900 18px ${UI_FONT}`;
+  ctx.fillStyle = '#ffe08a';
+  ctx.fillText('VAULT BANK', 114 * sx, 286 * sy);
+  ctx.fillText('ASTROLABE CORE', cx, 594 * sy);
 
   // Shooter lane & deep drain channel
-  ctx.fillStyle = 'rgba(2, 4, 10, 0.86)';
+  ctx.fillStyle = 'rgba(2, 4, 10, 0.88)';
   ctx.fillRect(488 * sx, 178 * sy, 44 * sx, 712 * sy);
   ctx.fillStyle = '#010207';
   ctx.fillRect(184 * sx, 856 * sy, 122 * sx, 44 * sy);
 
-  // Sculpted pitch-obsidian & gold lower apron plaques (authentic collector arcade copy!)
+  // Sculpted pitch-obsidian & gold lower apron plaques
   const drawApron = (pts, title, sub, lx, ly) => {
     ctx.beginPath();
     pts.forEach(([x, y], i) => {
@@ -237,11 +317,10 @@ export function createSlingshotTexture() {
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  // Glossy pitch-obsidian slingshot top with crisp Art-Deco gold chevron border!
   const g = ctx.createLinearGradient(0, 0, 256, 256);
-  g.addColorStop(0, '#040814');
-  g.addColorStop(0.6, '#081022');
-  g.addColorStop(1, '#18100a');
+  g.addColorStop(0, '#040711');
+  g.addColorStop(0.58, '#091122');
+  g.addColorStop(1, '#1a1108');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
 
@@ -252,16 +331,15 @@ export function createSlingshotTexture() {
   ctx.lineWidth = 4;
   ctx.strokeRect(26, 26, 204, 204);
 
-  ctx.beginPath();
-  ctx.moveTo(48, 128);
-  ctx.lineTo(128, 48);
-  ctx.lineTo(208, 128);
-  ctx.lineTo(128, 208);
-  ctx.closePath();
-  ctx.strokeStyle = '#ffe082';
-  ctx.lineWidth = 6;
-  ctx.stroke();
-
+  // Brass anvil cross-ribs
+  ctx.strokeStyle = '#e8b444';
+  ctx.lineWidth = 5;
+  for (let i = 44; i <= 212; i += 42) {
+    ctx.beginPath();
+    ctx.moveTo(32, i);
+    ctx.lineTo(224, i);
+    ctx.stroke();
+  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -274,8 +352,6 @@ export function createCabinetFriezeTexture() {
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#070a14';
   ctx.fillRect(0, 0, 1024, 128);
-
-  // Recessed glowing Art-Deco illuminated panel cells along widebody cabinet rails
   ctx.strokeStyle = '#ffca4c';
   ctx.lineWidth = 6;
   ctx.strokeRect(6, 10, 1012, 108);
@@ -286,7 +362,6 @@ export function createCabinetFriezeTexture() {
     ctx.lineWidth = 4;
     ctx.fillRect(x, 26, 66, 76);
     ctx.strokeRect(x, 26, 66, 76);
-
     ctx.beginPath();
     ctx.moveTo(x + 12, 64);
     ctx.lineTo(x + 33, 38);
@@ -328,6 +403,33 @@ export function createRampSignTexture(label, hexColor) {
   return tex;
 }
 
+export function createFoundryFloorTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#050810';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = 'rgba(255, 180, 72, 0.10)';
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 512; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255, 204, 100, 0.14)';
+  for (let x = 8; x < 512; x += 64) {
+    for (let y = 8; y < 512; y += 64) {
+      ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 8);
+  return tex;
+}
+
 export function createBackglassTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
@@ -357,13 +459,9 @@ export function createBackglassTexture() {
     const gx = 512 + side * 365;
     ctx.strokeStyle = 'rgba(255, 218, 118, 0.85)';
     ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(gx, 180, 96, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(gx, 180, 60, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(42, 246, 238, 0.88)';
-    ctx.stroke();
+    ctx.beginPath(); ctx.arc(gx, 180, 96, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(gx, 180, 60, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(42, 246, 238, 0.88)'; ctx.stroke();
   }
 
   const orb = ctx.createRadialGradient(512, 165, 14, 512, 165, 185);
@@ -372,16 +470,10 @@ export function createBackglassTexture() {
   orb.addColorStop(0.75, 'rgba(255, 92, 24, 0.56)');
   orb.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = orb;
-  ctx.beginPath();
-  ctx.arc(512, 165, 185, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(512, 165, 185, 0, Math.PI * 2); ctx.fill();
 
-  ctx.strokeStyle = '#ffe28c';
-  ctx.lineWidth = 11;
-  ctx.strokeRect(14, 14, 996, 332);
-  ctx.strokeStyle = '#32f4e2';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(28, 28, 968, 304);
+  ctx.strokeStyle = '#ffe28c'; ctx.lineWidth = 11; ctx.strokeRect(14, 14, 996, 332);
+  ctx.strokeStyle = '#32f4e2'; ctx.lineWidth = 4; ctx.strokeRect(28, 28, 968, 304);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -410,11 +502,11 @@ export function createWoodTexture() {
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#2d140c';
+  ctx.fillStyle = '#26110a';
   ctx.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 256; y += 3) {
-    const shade = 16 + Math.sin(y * 0.14) * 9 + Math.cos(y * 0.045) * 11;
-    ctx.fillStyle = `rgb(${Math.round(46 + shade)}, ${Math.round(21 + shade * 0.5)}, ${Math.round(12 + shade * 0.35)})`;
+    const shade = 14 + Math.sin(y * 0.14) * 8 + Math.cos(y * 0.045) * 10;
+    ctx.fillStyle = `rgb(${Math.round(42 + shade)}, ${Math.round(19 + shade * 0.5)}, ${Math.round(11 + shade * 0.35)})`;
     ctx.fillRect(0, y, 256, 3);
   }
   const tex = new THREE.CanvasTexture(canvas);
@@ -431,9 +523,7 @@ export function createBumperCapTexture(label, hexColor) {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   const colStr = `#${hexColor.toString(16).padStart(6, '0')}`;
-
-  // Metallic dark-chrome turbine base with glowing radial plasma slots & bold score hub
-  ctx.fillStyle = '#0e1422';
+  ctx.fillStyle = '#0d1220';
   ctx.fillRect(0, 0, 256, 256);
 
   for (let i = 0; i < 12; i += 1) {
@@ -446,33 +536,22 @@ export function createBumperCapTexture(label, hexColor) {
     ctx.fillStyle = i % 2 === 0 ? colStr : '#24304a';
     ctx.fill();
   }
-
-  ctx.strokeStyle = '#ffe28c';
-  ctx.lineWidth = 14;
-  ctx.beginPath();
-  ctx.arc(128, 128, 114, 0, Math.PI * 2);
-  ctx.stroke();
+  ctx.strokeStyle = '#ffe28c'; ctx.lineWidth = 14;
+  ctx.beginPath(); ctx.arc(128, 128, 114, 0, Math.PI * 2); ctx.stroke();
 
   const core = ctx.createRadialGradient(128, 128, 8, 128, 128, 72);
   core.addColorStop(0, '#10182b');
   core.addColorStop(0.76, '#090e1a');
   core.addColorStop(1, colStr);
-  ctx.beginPath();
-  ctx.arc(128, 128, 72, 0, Math.PI * 2);
-  ctx.fillStyle = core;
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = colStr;
-  ctx.stroke();
+  ctx.beginPath(); ctx.arc(128, 128, 72, 0, Math.PI * 2);
+  ctx.fillStyle = core; ctx.fill();
+  ctx.lineWidth = 6; ctx.strokeStyle = colStr; ctx.stroke();
 
   ctx.font = `900 54px ${UI_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = '#04060c';
-  ctx.strokeText(label, 128, 130);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(label, 128, 130);
+  ctx.lineWidth = 10; ctx.strokeStyle = '#04060c'; ctx.strokeText(label, 128, 130);
+  ctx.fillStyle = '#ffffff'; ctx.fillText(label, 128, 130);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -492,32 +571,65 @@ export function createCoreLensTexture() {
     const key = `${mult}_${mode.id}`;
     if (key === lastKey) return;
     lastKey = key;
-    const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 124);
-    g.addColorStop(0, '#fffbe0');
-    g.addColorStop(0.44, mode.hudAccent);
-    g.addColorStop(0.78, '#1a0e06');
-    g.addColorStop(1, '#080c16');
+    const isMb = mode.id === 'multiball';
+    const isOd = mode.id === 'overdrive';
+    const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 126);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.32, isMb ? '#38f6ff' : isOd ? '#ffdf66' : '#ffe888');
+    g.addColorStop(0.68, isMb ? '#ff1ed6' : isOd ? '#ff4206' : '#ff8c12');
+    g.addColorStop(1, isMb ? '#280638' : '#3a0a02');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, 256, 256);
 
-    ctx.strokeStyle = '#ffe594';
-    ctx.lineWidth = 12;
-    ctx.beginPath();
-    ctx.arc(128, 128, 114, 0, Math.PI * 2);
-    ctx.stroke();
+    // Radiant plasma veins inside the open crucible core
+    ctx.strokeStyle = isMb ? 'rgba(130, 255, 255, 0.7)' : 'rgba(255, 240, 160, 0.7)';
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(128 + Math.cos(a) * 58, 128 + Math.sin(a) * 58);
+      ctx.lineTo(128 + Math.cos(a) * 116, 128 + Math.sin(a) * 116);
+      ctx.stroke();
+    }
 
-    ctx.font = `900 92px ${UI_FONT}`;
+    ctx.strokeStyle = '#ffe594'; ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.arc(128, 128, 118, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.font = `900 94px ${UI_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = 14;
-    ctx.strokeStyle = '#120802';
-    ctx.strokeText(`${mult}X`, 128, 132);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(`${mult}X`, 128, 132);
+    ctx.lineWidth = 14; ctx.strokeStyle = '#120602'; ctx.strokeText(`${mult}X`, 128, 132);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(`${mult}X`, 128, 132);
     texture.needsUpdate = true;
   }
 
   return { texture, update };
+}
+
+export function createMoltenSurfaceTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 126);
+  g.addColorStop(0, '#fffce0');
+  g.addColorStop(0.36, '#ffd248');
+  g.addColorStop(0.72, '#ff5c08');
+  g.addColorStop(1, '#7a1602');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  // Swirled incandescent magma streaks
+  ctx.strokeStyle = 'rgba(255, 255, 220, 0.75)';
+  ctx.lineWidth = 6;
+  for (let i = 0; i < 6; i += 1) {
+    const a = (i / 6) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(128, 128, 36 + i * 13, a, a + 1.35);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 export function createFloorAlphaTexture() {
@@ -525,9 +637,9 @@ export function createFloorAlphaTexture() {
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
-  const g = ctx.createRadialGradient(128, 128, 36, 128, 128, 126);
+  const g = ctx.createRadialGradient(128, 128, 42, 128, 128, 126);
   g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.65, 'rgba(255,255,255,0.72)');
+  g.addColorStop(0.72, 'rgba(255,255,255,0.82)');
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 256, 256);
@@ -569,7 +681,6 @@ export function createLiveDmdTexture() {
       }
     }
     ctx.fill();
-    // White-hot inner dot cores for ultra-bright thumbnail legibility!
     ctx.shadowBlur = 0;
     ctx.fillStyle = 'rgba(255, 255, 240, 0.72)';
     ctx.beginPath();
@@ -598,7 +709,6 @@ export function createLiveDmdTexture() {
     const rules = state.rules;
     ctx.fillStyle = '#090504';
     ctx.fillRect(0, 0, 512, 144);
-
     ctx.fillStyle = '#28160c';
     ctx.beginPath();
     for (let x = 8; x < 508; x += 8) {
@@ -613,7 +723,6 @@ export function createLiveDmdTexture() {
     const scoreStr = rules.score.toLocaleString('en-US');
     const mult = getMultiplier(rules);
 
-    // Oversized ultra-bright LED score always dominant & readable at thumbnail scale!
     if (banner.timer > 0 && banner.title) {
       const col = banner.accent === 'cyan' ? '#46f8ff' : banner.accent === 'orange' ? '#ff8a2e' : mode.dmdBright;
       drawDots(banner.title, 256, 8, banner.title.length > 14 ? 4.4 : 5.4, col, col);
@@ -622,7 +731,6 @@ export function createLiveDmdTexture() {
       drawDots(mode.label, 256, 10, 3.8, mode.dmdPrimary, mode.dmdPrimary);
       drawDots(scoreStr, 256, 48, scoreStr.length > 9 ? 7.0 : 8.0, mode.dmdBright, mode.dmdPrimary);
     }
-
     ctx.fillStyle = `${mode.dmdPrimary}99`;
     ctx.fillRect(14, 114, 484, 2);
     drawDots(`BALL ${state.ballNumber}/${state.ballsTotal}`, 120, 121, 2.7, mode.dmdPrimary, mode.dmdPrimary);

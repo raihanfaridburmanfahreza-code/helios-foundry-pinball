@@ -14,6 +14,7 @@ import {
   POST_DURATION,
   SCORES,
   SUBSTEP_DT,
+  WORKSHOP_UPGRADES,
 } from './config.js';
 import { buildTableGeometry } from './tableGeometry.js';
 import { stepSweptPhysics480 } from './physics480.js';
@@ -23,6 +24,7 @@ import {
   applyNudgeTilt,
   awardPoints,
   bankForgePot,
+  computeRunIngots,
   createRulesState,
   getActiveLightingMode,
   handleBumperScore,
@@ -91,6 +93,9 @@ export function createWorld(rng, audio) {
     rampFlashes: geometry.ramps.map(() => 0),
     spinner: { angle: 0, omega: 0 },
     centerPost: { active: true, timer: POST_DURATION, cooldown: 0, raised: 1, flash: 0 },
+    astrolabeOpen: 0.15,
+    crucibleTilt: 0,
+    cruciblePourTimer: 0,
     kickbackLit: true,
     kickbackFlash: 0,
     ballSaveTimer: 0,
@@ -101,9 +106,13 @@ export function createWorld(rng, audio) {
       rings: [],
       sparks: [],
       callout: { title: '', subtitle: '', color: '#ffe066', timer: 0 },
-      diegeticCue: { label: 'AIM: SPIRAL RAMP', color: '#2af0d4', px: 106, py: 356, pz: 40 },
+      macroStrip: '',
     },
     rules: createRulesState(),
+    forgeIngots: 12,
+    runIngotsEarned: 0,
+    workshopOwned: { coils: false, shield: false, twin_arc: false, mag_post: false },
+    workshopMods: { flipperBoost: 1.0, saveBonus: 0, coolScale: 1.0, payoutBoost: 1.0, postBonus: 0, postCdReduction: 0 },
     bestScore: 0,
     isNewBest: false,
     hallOfFame: [
@@ -146,11 +155,33 @@ export function createWorld(rng, audio) {
     state.effects.callout.timer = duration;
   }
 
+  function refreshWorkshopMods() {
+    const o = state.workshopOwned;
+    state.workshopMods = {
+      flipperBoost: o.coils ? 1.12 : 1.0,
+      saveBonus: o.shield ? 5.0 : 0,
+      coolScale: o.shield ? 0.75 : 1.0,
+      payoutBoost: o.twin_arc ? 1.20 : 1.0,
+      postBonus: o.mag_post ? 6.0 : 0,
+      postCdReduction: o.mag_post ? 2.0 : 0,
+    };
+  }
+
+  function purchaseUpgrade(id) {
+    const upg = WORKSHOP_UPGRADES.find((u) => u.id === id);
+    if (!upg || state.workshopOwned[id] || state.forgeIngots < upg.cost) return false;
+    state.forgeIngots -= upg.cost;
+    state.workshopOwned[id] = true;
+    refreshWorkshopMods();
+    audio.playVaultBank();
+    return true;
+  }
+
   function spawnShooterBall() {
     const p = geometry.plunger;
     state.balls.push(createBall(p.ballSpawnX, p.ballSpawnY, 0, 0, true));
-    state.ballSaveTimer = BALL_SAVE_DURATION;
-    state.centerPost = { active: true, timer: POST_DURATION, cooldown: 0, raised: 1, flash: 0.6 };
+    state.ballSaveTimer = BALL_SAVE_DURATION + state.workshopMods.saveBonus;
+    state.centerPost = { active: true, timer: POST_DURATION + state.workshopMods.postBonus, cooldown: 0, raised: 1, flash: 0.6 };
     state.rules.skillShotTimer = 6.0;
     state.tilted = false;
     state.rules.tiltWarnings = 0;
@@ -160,14 +191,15 @@ export function createWorld(rng, audio) {
   function triggerCenterPost() {
     if (state.tilted) return false;
     const cp = state.centerPost;
+    const dur = POST_DURATION + state.workshopMods.postBonus;
     if (cp.active) {
-      cp.timer = Math.max(cp.timer, POST_DURATION * 0.6);
+      cp.timer = Math.max(cp.timer, dur * 0.6);
       cp.flash = 1;
       return true;
     }
     if (cp.cooldown > 0) return false;
     cp.active = true;
-    cp.timer = POST_DURATION;
+    cp.timer = dur;
     cp.flash = 1;
     addRing(geometry.centerPost.x, geometry.centerPost.y, 12, 0x00f0ff, 76, 0.40);
     addSparks(geometry.centerPost.x, geometry.centerPost.y, 14, 0x2af0d4, 12);
@@ -212,10 +244,11 @@ export function createWorld(rng, audio) {
 
   function triggerManualBank() {
     if (state.tilted) return 0;
-    const paid = bankForgePot(state.rules, addCallout);
+    const paid = bankForgePot(state.rules, addCallout, state.workshopMods.payoutBoost);
     if (paid > 0) {
+      state.cruciblePourTimer = 2.2;
       addRing(geometry.lockVault.x, geometry.lockVault.y, 14, 0xffd24c, 130, 0.52);
-      addSparks(geometry.lockVault.x, geometry.lockVault.y, 14, 0xffe066, 20);
+      addSparks(geometry.centerX, 92, 42, 0xffc844, 24);
       addShake(0.22);
       audio.playVaultBank();
     }
@@ -238,7 +271,12 @@ export function createWorld(rng, audio) {
     state.rolloverCooldowns.fill(0);
     state.rampFlashes.fill(0);
     state.spinner = { angle: 0, omega: 0 };
-    state.centerPost = { active: true, timer: POST_DURATION, cooldown: 0, raised: 1, flash: 0 };
+    refreshWorkshopMods();
+    state.centerPost = { active: true, timer: POST_DURATION + state.workshopMods.postBonus, cooldown: 0, raised: 1, flash: 0 };
+    state.astrolabeOpen = 0.18;
+    state.crucibleTilt = 0;
+    state.cruciblePourTimer = 0;
+    state.runIngotsEarned = 0;
     state.kickbackLit = true;
     state.kickbackFlash = 0;
     state.tilted = false;
@@ -299,7 +337,7 @@ export function createWorld(rng, audio) {
       cp.timer = Math.max(0, cp.timer - dt);
       if (cp.timer === 0 || state.tilted) {
         cp.active = false;
-        cp.cooldown = POST_COOLDOWN;
+        cp.cooldown = Math.max(2, POST_COOLDOWN - state.workshopMods.postCdReduction);
       }
     } else if (cp.cooldown > 0) {
       cp.cooldown = Math.max(0, cp.cooldown - dt);
@@ -547,11 +585,13 @@ export function createWorld(rng, audio) {
           showDmdBanner(state.rules, `BALL ${state.ballNumber} OF ${state.ballsTotal}`, 'PULL SPACE TO LAUNCH', 2.1, 'gold');
         } else {
           state.balls = [];
+          state.runIngotsEarned = computeRunIngots(state.rules);
+          state.forgeIngots += state.runIngotsEarned;
           if (state.rules.score > state.bestScore) {
             state.bestScore = state.rules.score;
             state.isNewBest = true;
           }
-          showDmdBanner(state.rules, 'MATCH DEBRIEF', 'NEW HIGH SCORE!', 5.0, 'gold');
+          showDmdBanner(state.rules, 'FOUNDRY LEDGER', 'NEW HIGH SCORE!', 5.0, 'gold');
           events |= EVENT_GAME_OVER;
         }
       },
@@ -571,17 +611,16 @@ export function createWorld(rng, audio) {
     stepRulesTimers(state, dt);
     state.lightingMode = getActiveLightingMode(state.rules);
 
-    // Compute live diegetic in-world target badge (projected cleanly above playfield targets!)
-    const rules = state.rules;
-    const potPayK = Math.round((rules.unbankedPot * (rules.heat >= 0.7 ? 4 : rules.heat >= 0.4 ? 2.5 : 1.5)) / 1000);
-    if (rules.multiballActive) {
-      state.effects.diegeticCue = { label: `JACKPOT ${Math.round(rules.jackpotValue / 1000)}K LIT!`, color: '#38f6ff', px: 382, py: 318, pz: 52 };
-    } else if (rules.unbankedPot >= 45000) {
-      state.effects.diegeticCue = { label: `AIM: BANK ${potPayK}K SAFE!`, color: rules.overdriveActive ? '#ff822e' : '#ffe066', px: 132, py: 215, pz: 46 };
-    } else if (rules.lockLit) {
-      state.effects.diegeticCue = { label: `LOCK ${rules.lockedBalls + 1}/3 LIT!`, color: '#2af0d4', px: 130, py: 210, pz: 42 };
-    } else {
-      state.effects.diegeticCue = { label: 'SHOOT SPIRAL RAMP!', color: '#2af0d4', px: 112, py: 342, pz: 44 };
+    // Animate 3D Solar Astrolabe Iris Petals & Tilting Molten Foundry Crucible Automaton!
+    const targetOpen = state.rules.multiballActive ? 1.0 : state.rules.overdriveActive ? 0.92 : state.rules.lockLit ? 0.45 : 0.14;
+    state.astrolabeOpen += (targetOpen - state.astrolabeOpen) * Math.min(1, dt * 4.5);
+
+    if (state.cruciblePourTimer > 0) state.cruciblePourTimer = Math.max(0, state.cruciblePourTimer - dt);
+    const pouring = state.cruciblePourTimer > 0 || state.rules.overdriveActive || state.rules.multiballActive;
+    const targetTilt = pouring ? 0.54 : 0.06;
+    state.crucibleTilt += (targetTilt - state.crucibleTilt) * Math.min(1, dt * 5.0);
+    if (pouring && rng.next() < 0.38) {
+      addSparks(geometry.centerX, 94, 44, state.lightingMode === 'multiball' ? 0x38f6ff : 0xffbe3c, 1);
     }
 
     // Advance 3D visual rings, sparks & callout timers
@@ -631,6 +670,8 @@ export function createWorld(rng, audio) {
     triggerManualBank,
     triggerCenterPost,
     triggerQuickLaunch,
+    purchaseUpgrade,
+    refreshWorkshopMods,
     addRing,
     addSparks,
     addCallout,

@@ -1,5 +1,5 @@
-// Mission engine, BANK vs SURGE Risk-Reward Forge Pot & Heat Gauge (Overdrive mode),
-// 3-Ball Multiball & Jackpots, Multiplier Ladder (2X-8X), Ball Save, Kickback, Tilt & Hall of Fame.
+// Mission engine, BANK vs SURGE Risk-Reward Forge Pot & Heat Gauge (Overdrive),
+// 3-Ball Multiball & Jackpots, per-mechanic Score Ledger, Mastery Rank & Foundry Workshop.
 
 import {
   COMBO_WINDOW,
@@ -16,12 +16,14 @@ import {
 export function createRulesState() {
   return {
     score: 0,
+    scoreByMechanic: { ramps: 0, vault: 0, bumpers: 0, banks: 0, targets: 0, jackpots: 0 },
     unbankedPot: 0,
     totalBanked: 0,
     vaultBanks: 0,
     heat: 0.14,
     peakHeat: 0.14,
     overdriveActive: false,
+    overdriveTriggers: 0,
     multiplierIndex: 0,
     comboCount: 0,
     comboTimer: 0,
@@ -65,6 +67,17 @@ export function getActiveLightingMode(rules) {
   return 'classic';
 }
 
+export function computeMasteryRank(score) {
+  if (score >= 2500000) return { grade: 'S', title: 'GRAND ARTIFICER', color: '#ffe066' };
+  if (score >= 1400000) return { grade: 'A', title: 'SOLAR FORGEMASTER', color: '#2af0d4' };
+  if (score >= 650000) return { grade: 'B', title: 'CRUCIBLE SMITH', color: '#ff8a34' };
+  return { grade: 'C', title: 'FOUNDRY APPRENTICE', color: '#9eb8de' };
+}
+
+export function computeRunIngots(rules) {
+  return Math.max(2, Math.floor(rules.score / 250000) + rules.vaultBanks + rules.jackpotsScored * 2);
+}
+
 export function showDmdBanner(rules, title, subtitle = '', duration = 2.1, accent = 'gold') {
   rules.dmdBanner.title = title;
   rules.dmdBanner.subtitle = subtitle;
@@ -79,32 +92,35 @@ export function addForgeHeatAndPot(rules, potAdd, heatAdd) {
   if (rules.heat > rules.peakHeat) rules.peakHeat = rules.heat;
   rules.overdriveActive = rules.heat >= HEAT_OVERDRIVE_THRESHOLD;
   if (!prevOverdrive && rules.overdriveActive && !rules.multiballActive) {
+    rules.overdriveTriggers += 1;
     showDmdBanner(rules, 'OVERDRIVE 4X!', 'PRESS B OR VAULT TO BANK', 2.4, 'orange');
     return true;
   }
   return false;
 }
 
-export function bankForgePot(rules, addCallout) {
+export function bankForgePot(rules, addCallout, payoutBoost = 1.0) {
   if (rules.unbankedPot < 5000) return 0;
   const hMult = getHeatMultiplier(rules.heat);
-  const payout = Math.round(rules.unbankedPot * hMult);
+  const payout = Math.round(rules.unbankedPot * hMult * payoutBoost);
   rules.score += payout;
+  rules.scoreByMechanic.banks += payout;
   rules.totalBanked += payout;
   rules.vaultBanks += 1;
   rules.unbankedPot = 0;
   rules.heat = Math.max(0.10, rules.heat * 0.42);
   rules.overdriveActive = rules.heat >= HEAT_OVERDRIVE_THRESHOLD;
-  showDmdBanner(rules, 'VAULT BANKED!', `+${payout.toLocaleString()} (${hMult.toFixed(1)}X)`, 2.2, 'gold');
-  if (addCallout) addCallout('VAULT BANKED!', `+${payout.toLocaleString()}`, '#ffe066');
+  showDmdBanner(rules, 'CRUCIBLE BANKED!', `+${payout.toLocaleString()} (${hMult.toFixed(1)}X)`, 2.2, 'gold');
+  if (addCallout) addCallout('CRUCIBLE BANKED!', `+${payout.toLocaleString()}`, '#ffe066');
   return payout;
 }
 
-export function awardPoints(rules, basePoints, useMultiplier = true) {
+export function awardPoints(rules, basePoints, useMultiplier = true, bucket = 'targets') {
   const mult = useMultiplier ? getMultiplier(rules) : 1;
   const odBoost = rules.overdriveActive ? 1.5 : 1.0;
   const total = Math.round(basePoints * mult * odBoost);
   rules.score += total;
+  if (rules.scoreByMechanic[bucket] !== undefined) rules.scoreByMechanic[bucket] += total;
   return total;
 }
 
@@ -115,7 +131,7 @@ export function advanceMultiplier(rules) {
     showDmdBanner(rules, `BONUS ${next}X!`, 'FOUNDRY MULTIPLIER UP', 1.8, 'gold');
     return next;
   }
-  const bonus = awardPoints(rules, 30000, false);
+  const bonus = awardPoints(rules, 30000, false, 'targets');
   showDmdBanner(rules, 'MAX 8X BONUS', `+${bonus.toLocaleString()}`, 1.7, 'gold');
   return getMultiplier(rules);
 }
@@ -125,7 +141,7 @@ export function registerCombo(rules, label) {
   rules.comboTimer = COMBO_WINDOW;
   if (rules.comboCount > rules.maxCombo) rules.maxCombo = rules.comboCount;
   if (rules.comboCount >= 2) {
-    const bonus = awardPoints(rules, 7500 * rules.comboCount, true);
+    const bonus = awardPoints(rules, 7500 * rules.comboCount, true, 'ramps');
     addForgeHeatAndPot(rules, 8000 * rules.comboCount, 0.08);
     showDmdBanner(rules, `${label} X${rules.comboCount}!`, `+${bonus.toLocaleString()}`, 1.8, 'cyan');
     return bonus;
@@ -137,28 +153,27 @@ export function handleBumperScore(state, bumper, addCallout) {
   const rules = state.rules;
   rules.bumperHits += 1;
   const base = bumper.id === 2 ? SCORES.bumper + 1500 : SCORES.bumper;
-  const pts = awardPoints(rules, base, true);
+  const pts = awardPoints(rules, base, true, 'bumpers');
   const triggeredOD = addForgeHeatAndPot(rules, base * 0.75, 0.055);
-  if (triggeredOD) {
-    addCallout('OVERDRIVE IGNITED!', 'HEAT 4.0X RISK SURGE', '#ff7b2e');
-  }
+  if (triggeredOD) addCallout('OVERDRIVE IGNITED!', 'HEAT 4.0X RISK SURGE', '#ff7b2e');
 
   if (!rules.bumperMissionDone && rules.bumperHits >= rules.bumperMissionTarget) {
     rules.bumperMissionDone = true;
     rules.lockLit = true;
-    const bonus = awardPoints(rules, 28000, true);
-    showDmdBanner(rules, 'SOLAR CORE LIT!', `VAULT LOCK +${bonus.toLocaleString()}`, 2.2, 'gold');
-    addCallout('SOLAR CORE LIT!', `+${bonus.toLocaleString()}`, '#ffe066');
+    const bonus = awardPoints(rules, 28000, true, 'bumpers');
+    showDmdBanner(rules, 'ASTROLABE LIT!', `VAULT LOCK +${bonus.toLocaleString()}`, 2.2, 'gold');
+    addCallout('ASTROLABE LIT!', `+${bonus.toLocaleString()}`, '#ffe066');
   } else if (rules.bumperHits % 10 === 0) {
-    const frenzy = awardPoints(rules, 24000, true);
-    showDmdBanner(rules, 'BUMPER FRENZY!', `+${frenzy.toLocaleString()}`, 1.9, 'orange');
-    addCallout('BUMPER FRENZY!', `+${frenzy.toLocaleString()}`, '#ff9438');
+    const frenzy = awardPoints(rules, 24000, true, 'bumpers');
+    showDmdBanner(rules, 'TESLA FRENZY!', `+${frenzy.toLocaleString()}`, 1.9, 'orange');
+    addCallout('TESLA FRENZY!', `+${frenzy.toLocaleString()}`, '#ff9438');
   }
   return pts;
 }
 
 export function handleRampScore(state, ramp, addCallout) {
   const rules = state.rules;
+  const boost = state.workshopMods ? state.workshopMods.payoutBoost : 1.0;
   rules.rampShots += 1;
   rules.jackpotValue = Math.min(600000, rules.jackpotValue + 20000);
   addForgeHeatAndPot(rules, 22000, 0.14);
@@ -167,7 +182,7 @@ export function handleRampScore(state, ramp, addCallout) {
     rules.jackpotsScored += 1;
     rules.superJackpotReady = false;
     rules.multiballJackpotReady = true;
-    const pts = awardPoints(rules, SCORES.superJackpotBase, true);
+    const pts = awardPoints(rules, Math.round(SCORES.superJackpotBase * boost), true, 'jackpots');
     showDmdBanner(rules, 'SUPER JACKPOT!', `+${pts.toLocaleString()}`, 2.8, 'cyan');
     addCallout('SUPER JACKPOT!', `+${pts.toLocaleString()}`, '#38f4ff');
     return 'super_jackpot';
@@ -175,13 +190,13 @@ export function handleRampScore(state, ramp, addCallout) {
   if (rules.multiballActive && rules.multiballJackpotReady) {
     rules.jackpotsScored += 1;
     rules.superJackpotReady = true;
-    const pts = awardPoints(rules, rules.jackpotValue, true);
+    const pts = awardPoints(rules, Math.round(rules.jackpotValue * boost), true, 'jackpots');
     showDmdBanner(rules, 'JACKPOT!', `+${pts.toLocaleString()}`, 2.4, 'cyan');
     addCallout('JACKPOT!', `+${pts.toLocaleString()}`, '#ff66e0');
     return 'jackpot';
   }
 
-  const pts = awardPoints(rules, SCORES.rampBase + rules.rampShots * 3000, true);
+  const pts = awardPoints(rules, Math.round((SCORES.rampBase + rules.rampShots * 3000) * boost), true, 'ramps');
   registerCombo(rules, 'SKY-RAMP COMBO');
   addCallout(ramp.name, `+${pts.toLocaleString()}`, '#ffd65c');
   if (rules.rampShots === 3) {
@@ -193,18 +208,17 @@ export function handleRampScore(state, ramp, addCallout) {
 
 export function handleVaultCaptureRules(state, spawnMultiballFn, addCallout) {
   const rules = state.rules;
-  // Auto-bank any meaningful Unbanked Forge Pot whenever hitting the Reactor Vault!
-  if (rules.unbankedPot >= 10000) {
-    bankForgePot(rules, addCallout);
-  }
+  const boost = state.workshopMods ? state.workshopMods.payoutBoost : 1.0;
+  if (rules.unbankedPot >= 10000) bankForgePot(rules, addCallout, boost);
+
   if (rules.multiballActive) {
-    const pts = awardPoints(rules, 40000, true);
-    showDmdBanner(rules, 'REACTOR SURGE!', `+${pts.toLocaleString()}`, 1.9, 'cyan');
+    const pts = awardPoints(rules, 40000, true, 'vault');
+    showDmdBanner(rules, 'CRUCIBLE SURGE!', `+${pts.toLocaleString()}`, 1.9, 'cyan');
     return 'surge';
   }
   if (rules.lockLit) {
     rules.lockedBalls += 1;
-    const pts = awardPoints(rules, SCORES.lockVault, true);
+    const pts = awardPoints(rules, SCORES.lockVault, true, 'vault');
     if (rules.lockedBalls >= 3) {
       rules.lockedBalls = 0;
       rules.lockLit = false;
@@ -212,7 +226,7 @@ export function handleVaultCaptureRules(state, spawnMultiballFn, addCallout) {
       rules.multiballJackpotReady = true;
       rules.superJackpotReady = true;
       state.ballSaveTimer = Math.max(state.ballSaveTimer, MULTIBALL_SAVE_DURATION);
-      const mbPts = awardPoints(rules, SCORES.multiballStart, true);
+      const mbPts = awardPoints(rules, SCORES.multiballStart, true, 'vault');
       showDmdBanner(rules, '3-BALL MULTIBALL!', `JACKPOTS LIT +${mbPts.toLocaleString()}`, 3.2, 'cyan');
       addCallout('3-BALL MULTIBALL!', 'SHOOT RAMPS FOR JACKPOT!', '#2cf2ff');
       spawnMultiballFn();
@@ -223,7 +237,7 @@ export function handleVaultCaptureRules(state, spawnMultiballFn, addCallout) {
     return 'lock';
   }
   rules.lockLit = true;
-  const pts = awardPoints(rules, 15000, true);
+  const pts = awardPoints(rules, 15000, true, 'vault');
   showDmdBanner(rules, 'LOCK LIT!', `FOUNDRY BONUS +${pts.toLocaleString()}`, 1.9, 'gold');
   return 'mystery';
 }
@@ -256,9 +270,9 @@ export function stepRulesTimers(state, dt) {
   if (rules.dmdBanner.timer > 0) rules.dmdBanner.timer = Math.max(0, rules.dmdBanner.timer - dt);
   if (state.ballSaveTimer > 0) state.ballSaveTimer = Math.max(0, state.ballSaveTimer - dt);
 
-  // Forge Heat cools slowly when idle, keeping BANK vs SURGE tense
+  const coolScale = state.workshopMods ? state.workshopMods.coolScale : 1.0;
   if (rules.heat > 0.12 && !rules.multiballActive) {
-    rules.heat = Math.max(0.12, rules.heat - HEAT_COOL_RATE * dt);
+    rules.heat = Math.max(0.12, rules.heat - HEAT_COOL_RATE * coolScale * dt);
     rules.overdriveActive = rules.heat >= HEAT_OVERDRIVE_THRESHOLD;
   }
 

@@ -207,7 +207,8 @@ export function stepSweptPhysics480(state, geom, controls, dt, cb) {
     const target = pressed ? def.activeAngle : def.restAngle;
     const prev = fl.angle;
     const diff = target - fl.angle;
-    const step = (pressed ? def.upSpeed : def.downSpeed) * dt;
+    const boost = state.workshopMods ? state.workshopMods.flipperBoost : 1.0;
+    const step = (pressed ? def.upSpeed * boost : def.downSpeed) * dt;
     fl.angle = Math.abs(diff) <= step ? target : fl.angle + Math.sign(diff) * step;
     fl.omega = (fl.angle - prev) / dt;
     fl.pressed = pressed;
